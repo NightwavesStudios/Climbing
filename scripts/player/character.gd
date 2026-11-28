@@ -95,6 +95,10 @@ const FREE_LEG_RELAXATION_SPEED = 0.10
 const PRESSURE_ENGAGED = 25.0
 const PRESSURE_PUMPED  = 60.0
 const PRESSURE_FAIL    = 100.0
+## Global multiplier on the rate at which hand pressure/stamina builds while
+## hanging. Lower = the climber holds on longer before pumping out. 0.8 means
+## stamina lasts ~25% longer (roughly a second or two more hang time).
+const PRESSURE_BUILD_SCALE = 0.8
 
 const ONE_ARM_PRESSURE_MULTIPLIER    = 1.8
 const TWO_ARM_PRESSURE_MULTIPLIER    = 1.5
@@ -243,8 +247,27 @@ var _grab_initialized: bool    = false
 
 var fall_timer:        float = 0.0
 var _ragdoll_active:   bool  = false
+
 var _ragdoll_elapsed:  float = 0.0
 var _ragdoll_max_time: float = 2.0
+
+# -- Rope swing --------------------------------------------------------------
+# While the rope holds the climber the body gently pendulums side to side, so
+# the reaching arms pass over holds to the left and right — not just overhead.
+var _rope_swing_active:   bool  = false
+var _rope_swing_center_x: float = 0.0
+var _rope_reach_delay:    float = 0.0  # seconds to hang after the catch before reaching
+var _reach_time:          float = 0.0  # running clock for the per-hand search wobble
+const ROPE_SWING_K    := 3.0   # spring stiffness (higher = faster sway)
+const ROPE_SWING_DAMP := 0.8   # damping (higher = settles sooner)
+const ROPE_SWING_KICK := 45.0  # sideways nudge (px/s) the moment the rope catches
+const ROPE_REACH_DELAY := 0.5  # beat of hanging (arms on rope) before hold-hunting
+const ROPE_SEEK_REACH_MULT := 2.4  # how far to look for a hold to strain toward
+## A recovery grab off the rope is a committed catch — give the hand a fresh,
+## hard grip instead of the normal catch penalty (which spikes pressure to
+## failure and rips the hand straight back off).
+const ROPE_CATCH_GRIP_BOOST := 0.22
+const ROPE_CATCH_GRIP_TIME  := 2.2
 
 var current_discipline: int    = 0
 var rope_system:        Node2D = null
@@ -647,6 +670,7 @@ func _update_limb_grip(s: LimbState, delta: float) -> void:
 			hold_pressure *= SHARED_HOLD_PRESSURE_MULT
 
 		hold_pressure *= _leg_bonus_smooth
+		hold_pressure *= PRESSURE_BUILD_SCALE
 		s.pressure     = clamp(s.pressure + hold_pressure, 0.0, PRESSURE_FAIL)
 
 		var recovery = s.hold.get_recovery_rate(delta, _calculate_body_balance(), foot_support)
@@ -1112,14 +1136,41 @@ func _apply_adaptive_leg_assistance(_delta: float) -> void:
 		com_velocity += reach_dir * assist_amount * LEG_ASSIST_SPEED * 50.0
 
 
-func _apply_natural_limb_positions(_delta: float) -> void:
+func _apply_natural_limb_positions(delta: float) -> void:
 	var rope_state := _rope_state()
+	# Gentle pendulum sway while the rope holds the climber, so the body (and
+	# the reaching arms) swing side to side — letting hands find holds to the
+	# side as well as overhead.
+	_update_rope_swing(rope_state, delta)
+	# The INITIAL big fall: a pure fall sprawl — no reaching yet. The climber
+	# has to get through the fall itself before they start hunting for holds.
+	# We also clear each hand's arm cursor here so that when the reach does
+	# start it re-seeds from where the hand actually IS now (low, after the
+	# fall) instead of snapping back to a stale on-wall cursor up where the
+	# climber fell FROM.
 	if rope_state == RopeSystem.CatchState.FALLING:
+		for s in _hands:
+			s.ghost_init = false
 		_apply_falling_posture()
 		return
-	if rope_state == RopeSystem.CatchState.STRETCHING or rope_state == RopeSystem.CatchState.HELD:
+	# Rope snapping taut on the catch: still settling, keep the hang pose.
+	if rope_state == RopeSystem.CatchState.STRETCHING:
+		for s in _hands:
+			s.ghost_init = false
 		_apply_hanging_posture()
 		return
+	# The rope has caught and is now HOLDING the climber — i.e. after the
+	# initial big fall is over. Hang a beat first (reach delay), THEN the free
+	# hands constantly reach for nearby holds IN REACH and try to grab them.
+	if rope_state == RopeSystem.CatchState.HELD:
+		if _rope_reach_delay > 0.0:
+			# Still settling — arms rest on the rope, no hold-hunting yet.
+			_apply_hanging_posture()
+			return
+		_relax_legs_to_hang()
+		_apply_airborne_reach(delta)
+		return
+	# ── On the wall (or idle): natural resting limb pose ──
 	for s in _hands:
 		if s.hold != null or s in selected_limbs or s.is_grabbing: continue
 		var shoulder  = s.origin(global_position, SHOULDER_OFFSET, HIP_OFFSET, HIP_DOWN)
@@ -1130,7 +1181,7 @@ func _apply_natural_limb_positions(_delta: float) -> void:
 		s.joint.global_position = s.joint.global_position.lerp(tgt_elbow, FREE_ARM_RELAXATION_SPEED)
 		s.node.global_position  = s.node.global_position.lerp(tgt_hand,  FREE_ARM_RELAXATION_SPEED)
 		s.reset_velocity()
-	var leg_splay = 8.0
+	var leg_splay := 8.0
 	for s in _feet:
 		if s.hold != null or s in selected_limbs or s.is_grabbing: continue
 		var hip      = s.origin(global_position, SHOULDER_OFFSET, HIP_OFFSET, HIP_DOWN)
@@ -1139,6 +1190,27 @@ func _apply_natural_limb_positions(_delta: float) -> void:
 		s.joint.global_position = s.joint.global_position.lerp(tgt_knee, FREE_LEG_RELAXATION_SPEED)
 		s.node.global_position  = s.node.global_position.lerp(tgt_knee + Vector2(sx * leg_splay * 0.5, LEG_LOWER_LENGTH), FREE_LEG_RELAXATION_SPEED)
 		s.reset_velocity()
+## Damped pendulum sway of the body while the rope holds the climber. Kicks off
+## sideways the moment the rope catches (HELD entry), then springs back around
+## the catch point, so the climber visibly swings — and the reaching arms pass
+## over holds to the sides. Frozen and reset whenever the rope lets go.
+func _update_rope_swing(rope_state: int, delta: float) -> void:
+	if rope_state != RopeSystem.CatchState.HELD:
+		_rope_swing_active = false
+		_rope_reach_delay  = 0.0
+		return
+	if not _rope_swing_active:
+		# Fresh catch — remember where we caught and give a sideways nudge so
+		# the pendulum starts swinging instead of hanging dead still. Also arm
+		# the reach delay so the climber hangs a beat before hunting for holds.
+		_rope_swing_active   = true
+		_rope_swing_center_x = com_position.x
+		com_velocity.x      += ROPE_SWING_KICK * (-1.0 if randf() < 0.5 else 1.0)
+		_rope_reach_delay    = ROPE_REACH_DELAY
+	var dx := com_position.x - _rope_swing_center_x
+	com_velocity.x += (-ROPE_SWING_K * dx - ROPE_SWING_DAMP * com_velocity.x) * delta * 60.0
+	if _rope_reach_delay > 0.0:
+		_rope_reach_delay = maxf(0.0, _rope_reach_delay - delta)
 
 
 ## Current rope catch state, or -1 if no rope is active. Used to pick a
@@ -1151,8 +1223,8 @@ func _rope_state() -> int:
 	return rs.catch_state if rs != null else -1
 
 
-## Active fall pose: a free-fall sprawl — arms out to the sides, legs split
-## wide. Clearly falling, never reads as hanging or pinned on the rope.
+## Free-fall sprawl — arms out to the sides, legs split wide. Used for the
+## whole initial big fall, before the rope has caught the climber.
 func _apply_falling_posture() -> void:
 	var spd := 0.22
 	for s in _hands:
@@ -1175,9 +1247,8 @@ func _apply_falling_posture() -> void:
 		s.reset_velocity()
 
 
-## Natural rest pose while the rope holds the climber: arms reach up to grip
-## the rope (like supporting their weight), legs hang with a slight bend. This
-## reads as a climber resting on the rope, not a pinned/broken figure.
+## Natural hang pose while the rope snaps taut on the catch — arms reach up to
+## grip the rope, legs hang with a slight bend. No hold-hunting yet.
 func _apply_hanging_posture() -> void:
 	for s in _hands:
 		if s.hold != null or s in selected_limbs or s.is_grabbing: continue
@@ -1190,13 +1261,170 @@ func _apply_hanging_posture() -> void:
 		s.reset_velocity()
 	for s in _feet:
 		if s.hold != null or s in selected_limbs or s.is_grabbing: continue
-		var hip      = s.origin(global_position, SHOULDER_OFFSET, HIP_OFFSET, HIP_DOWN)
-		var sx       = -1.0 if s.is_left else 1.0
-		var tgt_knee = hip + Vector2(sx * 9.0, LEG_UPPER_LENGTH * 0.92)
+		var hip = s.origin(global_position, SHOULDER_OFFSET, HIP_OFFSET, HIP_DOWN)
+		_relax_free_limb_to_hang(s, hip)
+
+
+## Legs-only relaxed hang while the rope holds the climber. Hands are driven
+## by _apply_airborne_reach.
+func _relax_legs_to_hang() -> void:
+	for s in _feet:
+		if s.hold != null or s in selected_limbs or s.is_grabbing: continue
+		var hip: Vector2 = s.origin(global_position, SHOULDER_OFFSET, HIP_OFFSET, HIP_DOWN)
+		_relax_free_limb_to_hang(s, hip)
+
+
+## While the climber is airborne (falling, rope snapping taut, or held on the
+## rope) each free hand CONSTANTLY reaches for its own nearest reachable hold
+## and tries to grab it. Runs every frame — the climber visibly keeps trying to
+## catch themselves the whole way down, rather than giving up after one poke.
+##
+##   1. Only GRABS holds the limb can reach WITHOUT over-stretching — the query
+##      radius is a comfortable fraction of full arm length, so the arm never
+##      locks out straight or teleports.
+##   2. If nothing is actually reachable, the hand still strains toward the
+##      NEAREST hold out there (a larger seek radius), reaching as far as it
+##      comfortably can — it looks like a genuine attempt to grab, it just
+##      never latches on while out of range.
+##   3. The elbow joint uses inverse kinematics so the arm visibly bends as it
+##      reaches, instead of snapping straight to the target.
+##   4. Feet are handled by the caller (sprawl / hang), never by this function.
+func _apply_airborne_reach(delta: float) -> void:
+	_reach_time += delta
+	for s in _hands:
+		if s.hold != null or s in selected_limbs or s.is_grabbing:
+			continue
+		var shoulder: Vector2 = s.origin(global_position, SHOULDER_OFFSET, HIP_OFFSET, HIP_DOWN)
+		# Each hand gets its own "personality" so the two arms never sit in the
+		# same place or move in lockstep: a different search origin, a different
+		# reach rate, and an out-of-phase search wobble.
+		var hand_sign: float = -1.0 if s.is_left else 1.0
+		var phase: float     = 0.0 if s.is_left else PI * 0.7
+		var speed_mul: float = 1.0 if s.is_left else 0.8
+		var search_origin: Vector2 = shoulder + Vector2(hand_sign * 10.0, 0.0)
+		var wobble: Vector2 = Vector2(sin(_reach_time * 3.1 + phase), cos(_reach_time * 2.4 + phase)) * 4.0
+		var full_r: float = s.reach(ARM_UPPER_LENGTH, ARM_LOWER_LENGTH, LEG_UPPER_LENGTH, LEG_LOWER_LENGTH)
+		# Comfortable reach = 98% of full arm length — near full extension, so
+		# the climber can actually snag holds a good arm's length away, and the
+		# radius is also wide enough to find holds out to the SIDE, not just
+		# overhead.
+		var comfort_r := full_r * 0.98
+		var target_pos := _nearest_reachable_hold_for(s, search_origin, comfort_r + 10.0)
+		# "In reach" is measured from the real shoulder (that's what the arm can
+		# physically span), not the slightly biased search origin.
+		var in_reach := target_pos != Vector2.INF and shoulder.distance_to(target_pos) <= comfort_r
+		if target_pos == Vector2.INF:
+			# Nothing nearby at all — still strain toward the NEAREST hold out
+			# there so the arm visibly reaches as if trying to grab, even though
+			# it's too far to catch. Only fall back to a limp hang when there is
+			# genuinely no hold anywhere nearby.
+			target_pos = _nearest_reachable_hold_for(s, search_origin, full_r * ROPE_SEEK_REACH_MULT)
+			if target_pos == Vector2.INF:
+				_relax_free_limb_to_hang(s, shoulder)
+				continue
+		# Drive the ghost toward the target using the same shape of formula as
+		# the user's mouse-aimed arms (60-Hz-driven lerp + proximity slowdown),
+		# but at a fraction of the speed so the recovery reads as deliberate.
+		if not s.ghost_init:
+			s.ghost      = s.node.global_position
+			s.ghost_init = true
+		var to_target   = target_pos - shoulder
+		var dist_to_org = to_target.length()
+		var clamped     = shoulder + to_target.normalized() * comfort_r if dist_to_org > comfort_r else target_pos
+		var aim         = clamped + wobble
+		if s.ghost.distance_to(aim) < 1.5:
+			s.ghost = aim
+		else:
+			# Slow & smooth: base speed is ~1/5 of user mouse control so the
+			# catch looks like a swimmer reaching for the wall, not a snap.
+			var prox_slow  = lerp(1.0, 0.55, smoothstep(0.5, 1.0, clamp(dist_to_org / comfort_r, 0.0, 1.0)))
+			var move_speed = clamp(12.0 * prox_slow * speed_mul * delta, 0.0, 1.0)
+			s.ghost        = s.ghost.lerp(aim, move_speed)
+		s.node.global_position = s.ghost
+		# --- Inverse-kinematics elbow so the arm visibly bends ---
+		# Same math as _constrain_arm: place the elbow offset sideways from the
+		# shoulder→hand line using the law of cosines, so the arm curls
+		# naturally toward the target.
+		var jdir      = (s.ghost - shoulder)
+		var d         = jdir.length()
+		if d > 0.01:
+			var dir   = jdir / d
+			var cos_a = clamp((ARM_UPPER_LENGTH * ARM_UPPER_LENGTH + d * d - ARM_LOWER_LENGTH * ARM_LOWER_LENGTH) / (2.0 * ARM_UPPER_LENGTH * d), -1.0, 1.0)
+			var ang   = acos(cos_a)
+			var bend  = -1.0 if s.is_left else 1.0
+			var elbow = shoulder + dir.rotated(ang * bend) * ARM_UPPER_LENGTH
+			s.joint.global_position = s.joint.global_position.lerp(elbow, 0.18)
+		s.reset_velocity()
+		# Only actually grab when the hold was truly IN REACH, and once the
+		# HAND has arrived at it — not merely because the target is close to
+		# the shoulder. attempt_grab searches for holds around the hand's real
+		# position, so firing early would snap the hand onto whatever happens
+		# to be near a lagging arm. Out-of-reach holds are only strained toward.
+		if in_reach and s.node.global_position.distance_to(target_pos) <= GRAB_RADIUS:
+			attempt_grab(s, true)
+
+## Limb hang pose per individual limb (used when no hold is reachable).
+func _relax_free_limb_to_hang(s: LimbState, origin: Vector2) -> void:
+	var sx := -1.0 if s.is_left else 1.0
+	if s.is_hand():
+		var tgt_elbow = origin + Vector2(sx * 7.0, -ARM_UPPER_LENGTH * 0.68)
+		var tgt_hand  = tgt_elbow + Vector2(sx * 4.0, -ARM_LOWER_LENGTH * 0.85)
+		s.joint.global_position = s.joint.global_position.lerp(tgt_elbow, FREE_ARM_RELAXATION_SPEED)
+		s.node.global_position  = s.node.global_position.lerp(tgt_hand,  FREE_ARM_RELAXATION_SPEED)
+	else:
+		var tgt_knee = origin + Vector2(sx * 9.0, LEG_UPPER_LENGTH * 0.92)
 		var tgt_foot = tgt_knee + Vector2(sx * 5.0, LEG_LOWER_LENGTH * 0.95)
 		s.joint.global_position = s.joint.global_position.lerp(tgt_knee, FREE_LEG_RELAXATION_SPEED)
 		s.node.global_position  = s.node.global_position.lerp(tgt_foot, FREE_LEG_RELAXATION_SPEED)
-		s.reset_velocity()
+	s.reset_velocity()
+
+## Find the world position of the closest hold the given limb could actually
+## reach at full arm/leg extension. Returns Vector2.INF if nothing in range.
+## Filters: must be grabbable by this limb type, and the hold point must lie
+## within the limb's max reach from its shoulder/hip so we never fake-grab
+## something that would overstretch.
+func _nearest_reachable_hold_for(s: LimbState, origin: Vector2, max_r: float) -> Vector2:
+	var is_foot := s.is_foot()
+	var space_state := get_world_2d().direct_space_state
+	if space_state == null:
+		return Vector2.INF
+	var query := PhysicsShapeQueryParameters2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = max_r
+	query.shape = circle
+	query.transform = Transform2D(0, origin)
+	query.collision_mask = 2
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	var best_pos := Vector2.INF
+	var best_d   := INF
+	var results := space_state.intersect_shape(query, 32)
+	for result in results:
+		var hold: Area2D = result.collider
+		if not hold.can_grab(s.node, is_foot):
+			continue
+		# Don't fight for a hold that's already pinned by another limb.
+		var occupied := false
+		for o in _limbs:
+			if o != s and o.hold == hold and not o.is_grabbing:
+				occupied = true
+				break
+		if occupied:
+			continue
+		var hp := hold.get_node_or_null("HoldPoint")
+		var pos: Vector2
+		if hp != null:
+			pos = hp.global_position
+		else:
+			var sn := hold.get_node_or_null("CollisionShape2D")
+			pos = hold.to_global(sn.position) if sn else hold.global_position
+		var d := origin.distance_to(pos)
+		if d > max_r:
+			continue
+		if d < best_d:
+			best_d = d
+			best_pos = pos
+	return best_pos
 
 func _update_grab_animations() -> void:
 	for s in _limbs:
@@ -1289,9 +1517,18 @@ func _check_leg_overstretch() -> void:
 				release_limb(s)
 
 func _check_limb_overload() -> void:
+	# When the rope is active (roped discipline) the rope catches every fall, so
+	# the shoulder being below or beyond arm-length of the anchor is fine — the
+	# rope carries the climber's weight while hands reattach. Skipping the
+	# overload check here lets the auto-recover at rope-catch actually stick:
+	# otherwise the hand slides off the very next frame because caught_y is
+	# often a couple hundred pixels below the holds.
+	var rope_supported := rope_system != null and is_instance_valid(rope_system)
 	for s in _hands:
 		if s.hold:
 			if s.hold.has_method("is_top_out") and s.hold.is_top_out():
+				continue
+			if rope_supported:
 				continue
 			var shoulder = s.origin(global_position, SHOULDER_OFFSET, HIP_OFFSET, HIP_DOWN)
 			if shoulder.distance_to(s.hold.get_limb_anchor(s.node)) > (ARM_UPPER_LENGTH + ARM_LOWER_LENGTH) * HAND_LOAD_TOLERANCE:
@@ -1299,6 +1536,8 @@ func _check_limb_overload() -> void:
 	for s in _feet:
 		if s.hold:
 			if s.hold.has_method("is_top_out") and s.hold.is_top_out():
+				continue
+			if rope_supported:
 				continue
 			var hip = s.origin(global_position, SHOULDER_OFFSET, HIP_OFFSET, HIP_DOWN)
 			if hip.distance_to(s.hold.get_limb_anchor(s.node)) > (LEG_UPPER_LENGTH + LEG_LOWER_LENGTH) * FOOT_RELEASE_THRESHOLD:
@@ -1335,7 +1574,7 @@ func _update_load_distribution(delta: float) -> void:
 #  GRAB & RELEASE
 # =============================================================================
 
-func attempt_grab(s: LimbState) -> void:
+func attempt_grab(s: LimbState, from_rope_reach: bool = false) -> void:
 	var is_foot = s.is_foot()
 	var space_state = get_world_2d().direct_space_state
 	var query = PhysicsShapeQueryParameters2D.new()
@@ -1402,6 +1641,16 @@ func attempt_grab(s: LimbState) -> void:
 			hs.struggle_timer = 0.0
 			hs.catch_boost = 1.0
 			hs.catch_timer = 0.0
+		elif from_rope_reach:
+			# A recovery grab while the rope holds the climber: grip HARD and
+			# fresh. The fall-catch penalty would otherwise spike pressure to
+			# failure and rip the hand straight back off.
+			var hs := s as HandState
+			hs.pressure      = 0.0
+			hs.fail_stage    = FailureStage.NONE
+			hs.struggle_timer = 0.0
+			hs.catch_boost   = ROPE_CATCH_GRIP_BOOST
+			hs.catch_timer   = ROPE_CATCH_GRIP_TIME
 		else:
 			_apply_catch_penalty(s as HandState)
 	if not climb_started:

@@ -192,7 +192,7 @@ func _show_popup_image(image_path: String) -> void:
 	if _popup_sprite == null:
 		push_error("show_popup_image: popup_sprite is null")
 	else:
-		var tex = load(image_path) as Texture2D
+		var tex := load(image_path) as Texture2D
 		if tex:
 			_popup_sprite.texture = tex
 			print("  [Popup] Sprite2D texture set to: ", image_path)

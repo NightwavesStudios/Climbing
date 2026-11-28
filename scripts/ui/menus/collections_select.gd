@@ -1,8 +1,14 @@
 extends Control
 
-@onready var map_container: Control = $HBoxContainer
+@onready var scroll_container: ScrollContainer = $CollectionScroll
+@onready var map_container: Control = $CollectionScroll/HBoxContainer
+@onready var scroll_left_button: Button = $ScrollLeft
+@onready var scroll_right_button: Button = $ScrollRight
 
 var button_to_collection: Dictionary = {}
+
+## How far a single click of the left/right arrows scrolls, in pixels.
+const SCROLL_STEP := 320.0
 
 const COLOR_UNLOCKED    := Color(1.0, 1.0, 1.0, 1.0)
 const COLOR_COMPLETED   := Color(1.0, 1.0, 1.0, 1.0)
@@ -15,18 +21,27 @@ func _ready() -> void:
 	# Auto-focus first button for controller navigation
 	call_deferred(&"_focus_first_button")
 	
+	if not scroll_container:
+		push_error("collection_select: $CollectionScroll node not found!")
+		return
 	if not map_container:
-		push_error("collection_select: $HBoxContainer node not found!")
+		push_error("collection_select: $CollectionScroll/HBoxContainer node not found!")
 		return
 
-	# Make the container span the full width and center its children
-	map_container.anchor_right = 1.0
-	map_container.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	# Center the collection buttons while there is spare room; once they
+	# overflow the ScrollContainer they can be panned left/right instead.
 	if map_container is BoxContainer:
-		map_container.alignment = 1  # BoxContainer.ALIGN_CENTER
+		map_container.alignment = BoxContainer.ALIGNMENT_CENTER
 
 	_find_and_map_buttons()
 	_update_collection_states()
+
+	# Keep the scroll arrows in sync with whether the row can actually scroll.
+	if not scroll_container.resized.is_connected(_update_scroll_arrows):
+		scroll_container.resized.connect(_update_scroll_arrows)
+	if not map_container.resized.is_connected(_update_scroll_arrows):
+		map_container.resized.connect(_update_scroll_arrows)
+	call_deferred(&"_update_scroll_arrows")
 
 func _find_and_map_buttons() -> void:
 	var active_ids: Array = GameState.get_all_collection_ids()
@@ -195,6 +210,42 @@ func _focus_first_button() -> void:
 		if child is Button and not child.disabled and child.visible:
 			child.grab_focus()
 			return
+
+# =============================================================================
+# HORIZONTAL SCROLLING
+# =============================================================================
+
+func _on_scroll_left_pressed() -> void:
+	_scroll_by(-SCROLL_STEP)
+
+
+func _on_scroll_right_pressed() -> void:
+	_scroll_by(SCROLL_STEP)
+
+
+func _scroll_by(amount: float) -> void:
+	if not scroll_container:
+		return
+	# ScrollContainer clamps the value, so out-of-range targets are safe.
+	var target := float(scroll_container.scroll_horizontal) + amount
+	var tween := create_tween()
+	tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.tween_property(scroll_container, "scroll_horizontal", target, 0.18)
+
+
+func _update_scroll_arrows() -> void:
+	if not scroll_container or not map_container:
+		return
+	# Use the minimum (content) size: the HBox may be stretched to the
+	# viewport width even when its children still overflow.
+	var content_width := map_container.get_combined_minimum_size().x
+	var view_width := scroll_container.size.x
+	var overflow := content_width > view_width + 1.0
+	for button in [scroll_left_button, scroll_right_button]:
+		if button:
+			button.visible = overflow
+			button.disabled = not overflow
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):

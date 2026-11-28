@@ -62,6 +62,7 @@ var crashpad_button: Button
 
 # Weather
 var weather_dropdown: OptionButton
+var environment_dropdown_ref: OptionButton
 var weather_intensity_slider: HSlider
 var weather_intensity_label: Label
 var time_of_day_dropdown: OptionButton
@@ -165,8 +166,8 @@ const WALL_PADDING_BOTTOM = 150.0
 
 # UI geometry
 const TOP_BAR_H   := 52.0
-const LEFT_PAL_W  := 118.0
-const DRAWER_H    := 144.0
+const LEFT_PAL_W  := 164.0
+const DRAWER_H    := 260.0
 
 # Colours — chalk-board palette
 const C_BG        := Color(0.08, 0.08, 0.09)
@@ -298,6 +299,8 @@ func _ready():
 	# coming from the main menu).
 	var env_autoload := get_node_or_null("/root/EnvironmentConfig")
 	if env_autoload:
+		if GameState.is_demo_mode():
+			env_autoload.set_environment(0)
 		current_environment = env_autoload.get_current_environment_name().to_lower()
 
 	# The shared menu background (animated sunset sky) is an autoload that
@@ -608,8 +611,8 @@ func _build_drawer():
 	drawer_panel       = PanelContainer.new()
 	drawer_panel.name  = "DrawerPanel"
 	drawer_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	drawer_panel.offset_left   = -470
-	drawer_panel.offset_right  = 470
+	drawer_panel.offset_left   = -500
+	drawer_panel.offset_right  = 500
 	drawer_panel.offset_top    = TOP_BAR_H + 8
 	drawer_panel.offset_bottom = TOP_BAR_H + 8 + DRAWER_H
 	drawer_panel.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -628,16 +631,17 @@ func _build_drawer():
 	drawer_container.set_anchors_preset(Control.PRESET_FULL_RECT)
 	drawer_container.visible    = false
 	for s in ["margin_left","margin_right","margin_top","margin_bottom"]:
-		drawer_container.add_theme_constant_override(s, 24 if "left" in s or "right" in s else 14)
+		drawer_container.add_theme_constant_override(s, 22 if "left" in s or "right" in s else 16)
 	drawer_panel.add_child(drawer_container)
 
 	var hbox = HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 20)
+	hbox.add_theme_constant_override("separation", 26)
 	drawer_container.add_child(hbox)
 
 	var env_col = _drawer_col(hbox, "ENVIRONMENT")
 	var env_row = _drawer_row(env_col, "Surface")
 	var environment_dropdown = OptionButton.new()
+	environment_dropdown_ref = environment_dropdown
 	environment_dropdown.custom_minimum_size = Vector2(120, 26)
 	_style_option_button(environment_dropdown)
 	_populate_environment_dropdown(environment_dropdown)
@@ -718,10 +722,13 @@ func _build_drawer():
 		var r = HBoxContainer.new()
 		r.add_theme_constant_override("separation", 8)
 		sc_col.add_child(r)
-		var k = _label(pair[0], 9, C_ACCENT)
-		k.custom_minimum_size = Vector2(94, 0)
+		r.custom_minimum_size.y = 20.0
+		var k = _label(pair[0], 10, C_ACCENT)
+		k.custom_minimum_size = Vector2(100, 20)
 		r.add_child(k)
-		r.add_child(_label(pair[1], 9, C_MUTED))
+		var description := _label(pair[1], 10, C_MUTED)
+		description.custom_minimum_size.y = 20.0
+		r.add_child(description)
 
 
 func _on_palette_type_selected(type_key: String):
@@ -757,10 +764,10 @@ func _highlight_palette_button(key: String, active: bool):
 func _make_palette_button(text: String, col: Color, tooltip: String = "") -> Button:
 	var btn = Button.new()
 	btn.text = text
-	btn.custom_minimum_size = Vector2(0, 30)
+	btn.custom_minimum_size = Vector2(0, 40)
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.add_theme_font_size_override("font_size", 11)
+	btn.add_theme_font_size_override("font_size", 12)
 	btn.clip_text = true
 	if tooltip != "":
 		btn.tooltip_text = tooltip
@@ -784,6 +791,10 @@ func _make_palette_button(text: String, col: Color, tooltip: String = "") -> But
 ## on the left edge (matches the project's flat UI style).
 func _style_palette_button(btn: Button, col: Color, active: bool):
 	var n = StyleBoxFlat.new()
+	n.content_margin_left = 12.0
+	n.content_margin_right = 12.0
+	n.content_margin_top = 6.0
+	n.content_margin_bottom = 6.0
 	n.bg_color = Color(col.r, col.g, col.b, 0.10 if active else 0.045)
 	n.set_border_width_all(1)
 	n.border_color = Color(col.r, col.g, col.b, 0.25)
@@ -1445,6 +1456,14 @@ func _input(event):
 
 func _handle_left_click():
 	var pos = get_global_mouse_position()
+	if selected_hold_type == "" and not placing_belayer and not placing_crashpad:
+		var empty_hold: Node2D = _get_hold_at(pos)
+		if empty_hold:
+			save_undo_state()
+			dragging_hold = empty_hold
+			drag_offset = empty_hold.global_position - pos
+			drag_start_position = empty_hold.global_position
+			return
 	if placing_belayer:
 		save_undo_state(); _create_belayer_marker(_snap(pos))
 		placing_belayer = false; _deselect_all_palette(); return
@@ -1676,6 +1695,8 @@ func _update_info_label():
 	if is_instance_valid(custom_spawn_hold): parts.append("Custom spawn set")
 	if belayer_position != Vector2.ZERO: parts.append("Anchor set")
 	parts.append("Placing: " + placing)
+	var mode_hint: String = "Click to place" if selected_hold_type != "" or placing_crashpad or placing_belayer else "Click a hold to move · Right-click to delete · Esc to select"
+	parts.append(mode_hint)
 	info_label.text = "   ·   ".join(parts)
 
 
@@ -1777,6 +1798,11 @@ func _set_custom_spawn(hold: Node2D):
 func _populate_environment_dropdown(dd: OptionButton):
 	dd.clear()
 	var env = get_node_or_null("/root/EnvironmentConfig")
+	if GameState.is_demo_mode():
+		dd.add_item("Gym")
+		dd.select(0)
+		dd.disabled = true
+		return
 	if env:
 		for t in env.get_all_environment_types():
 			dd.add_item(env.get_environment_name(t))
@@ -1785,6 +1811,8 @@ func _populate_environment_dropdown(dd: OptionButton):
 		dd.add_item("Gym"); dd.add_item("Granite"); dd.select(0)
 
 func on_environment_changed(index: int):
+	if GameState.is_demo_mode() and index != 0:
+		return
 	var env = get_node_or_null("/root/EnvironmentConfig")
 	if not env: return
 	var types = env.get_all_environment_types()
@@ -2930,14 +2958,16 @@ func _style_option_button(ob: OptionButton):
 
 func _make_action_button(text: String, color: Color, cb: Callable) -> Button:
 	var btn = Button.new(); btn.text = text; btn.focus_mode = Control.FOCUS_NONE
-	btn.custom_minimum_size = Vector2(0, 30)
-	btn.add_theme_font_size_override("font_size", 11)
+	btn.custom_minimum_size = Vector2(0, 38)
+	btn.add_theme_font_size_override("font_size", 12)
 	btn.add_theme_color_override("font_color", color)
 	btn.add_theme_color_override("font_hover_color", color.lightened(0.25))
 	var n = StyleBoxFlat.new(); n.bg_color = C_SURFACE
 	n.set_border_width_all(1); n.border_color = C_BORDER; n.set_corner_radius_all(4)
 	btn.add_theme_stylebox_override("normal", n)
 	var h = StyleBoxFlat.new(); h.bg_color = Color(C_SURFACE.r+0.07,C_SURFACE.g+0.07,C_SURFACE.b+0.07)
+	h.content_margin_left = 12.0; h.content_margin_right = 12.0
+	h.content_margin_top = 6.0; h.content_margin_bottom = 6.0
 	h.set_border_width_all(1); h.border_color = color; h.set_corner_radius_all(4)
 	btn.add_theme_stylebox_override("hover", h)
 	var p = h.duplicate(); p.bg_color = Color(C_SURFACE.r+0.03,C_SURFACE.g+0.03,C_SURFACE.b+0.03)

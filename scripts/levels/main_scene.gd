@@ -989,7 +989,7 @@ func on_level_complete():
 			# Upload time to Steam leaderboard for this week
 			var wl := get_node_or_null("/root/WeeklyLeaderboard")
 			if wl and wl.has_method("upload_score"):
-				wl.upload_score(weekly_elapsed)
+				wl.upload_score(weekly_elapsed, _current_level_path)
 
 	var game_state = get_node_or_null("/root/GameState")
 	if game_state and game_state.has_method("record_level_completion"):
@@ -1236,6 +1236,13 @@ func _on_level_complete_restart_requested() -> void:
 # =============================================================================
 
 func _setup_demo_finished_overlay() -> void:
+	# Only build the "Demo Complete" overlay in the demo build. In the
+	# full-game build the gym tutorial flows into granite / sandstone, so
+	# this overlay + the DEMO_COMPLETE achievement never fire.
+	if not GameState.IS_DEMO_MODE:
+		demo_finished_overlay = null
+		return
+
 	var scene := load("res://scenes/menus/demo_finished.tscn")
 	if not scene:
 		push_error("Could not load demo_finished.tscn")
@@ -1248,6 +1255,10 @@ func _setup_demo_finished_overlay() -> void:
 
 func _on_demo_finished() -> void:
 	"""Called when the level_completed overlay emits demo_finished (end of demo)."""
+	# Defensive guard: full-game builds shouldn't reach this, but if they
+	# somehow do (stale signal connection, etc.) just bail.
+	if not GameState.IS_DEMO_MODE:
+		return
 	print("=== DEMO FINISHED ===")
 
 	# ── Achievement: demo complete ───────────────────────────────────────

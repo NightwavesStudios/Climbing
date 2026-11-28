@@ -26,6 +26,7 @@ const DISCORD_URL  := "https://discord.gg/5JyxqfsAbq"
 @onready var leaderboard_title: Label      = $Box/VBox/LeaderboardTitle
 @onready var leaderboard_entries: VBoxContainer = $Box/VBox/LeaderboardEntries
 @onready var leaderboard_status: Label     = $Box/VBox/LeaderboardStatus
+@onready var full_leaderboard_button: Button = $Box/VBox/FullLeaderboardButton
 
 # ── Simple Next button (used for normal levels) ─────────────────────────────
 @onready var next_button: Button       = $NextButton
@@ -38,6 +39,7 @@ var _active_tweens: Array[Tween] = []
 var _is_weekly := false
 var _leaderboard_data_received := false  # Prevents timeout from overwriting loaded data
 var _leaderboard_displayed := false  # True once rows have been shown (skip re-fade on name refresh)
+var _showing_full_leaderboard: bool = false
 
 
 func _ready() -> void:
@@ -64,6 +66,7 @@ func _exit_tree() -> void:
 func _reset_all() -> void:
 	_leaderboard_data_received = false
 	_leaderboard_displayed = false
+	_showing_full_leaderboard = false
 	# Weekly overlay group
 	if backdrop:
 		backdrop.modulate = Color(1, 1, 1, 0)
@@ -72,7 +75,7 @@ func _reset_all() -> void:
 		box.scale = Vector2(0.85, 0.85)
 	for child in [title_label, time_label, best_time_label,
 				  restart_button, discord_button, menu_button,
-				  leaderboard_title, leaderboard_status]:
+				  leaderboard_title, leaderboard_status, full_leaderboard_button]:
 		if child:
 			child.modulate = Color(1, 1, 1, 0)
 	_reset_leaderboard()
@@ -92,7 +95,9 @@ func _get_next_destination(level_path: String) -> String:
 		return next_in_collection
 
 	var current_col: String = GameState.get_current_collection()
-	if current_col == DEMO_END_COLLECTION:
+	# In demo mode, the gym is the end of the game — don't spill into
+	# granite / sandstone even if those collections happen to be unlocked.
+	if GameState.IS_DEMO_MODE and current_col == DEMO_END_COLLECTION:
 		return ""
 
 	var collection_ids: Array = GameState.get_all_collection_ids()
@@ -113,6 +118,10 @@ func _is_last_in_collection(level_path: String) -> bool:
 
 
 func _is_demo_end(level_path: String) -> bool:
+	# Full-game builds never hit the demo-end flow — even if the player
+	# finishes the gym tutorial, more disciplines are still available.
+	if not GameState.IS_DEMO_MODE:
+		return false
 	var current_col: String = GameState.get_current_collection()
 	return current_col == DEMO_END_COLLECTION and GameState.get_next_level(level_path) == ""
 
@@ -312,6 +321,10 @@ func _show_leaderboard_loading() -> void:
 	if leaderboard_entries:
 		leaderboard_entries.visible = false
 		_reset_leaderboard()
+	if full_leaderboard_button:
+		full_leaderboard_button.visible = false
+		full_leaderboard_button.disabled = true
+		full_leaderboard_button.text = "View Full Leaderboard"
 
 	# Connect to the WeeklyLeaderboard singleton if it exists.
 	# The upload_score() call in main_scene.gd already started the full chain:
@@ -333,6 +346,9 @@ func _on_leaderboard_ready(entries: Array, player_rank: int, _player_time: float
 	_reset_leaderboard()
 
 	if entries.is_empty():
+		if full_leaderboard_button:
+			full_leaderboard_button.disabled = true
+			full_leaderboard_button.text = "View Full Leaderboard"
 		# Title is already faded in by _show_leaderboard_loading(); just update the status
 		if leaderboard_status:
 			leaderboard_status.text = "No leaderboard data yet"
@@ -350,6 +366,10 @@ func _on_leaderboard_ready(entries: Array, player_rank: int, _player_time: float
 
 	if leaderboard_entries:
 		leaderboard_entries.visible = true
+	if full_leaderboard_button:
+		full_leaderboard_button.visible = true
+		full_leaderboard_button.disabled = false
+		full_leaderboard_button.text = "Show Nearby Players" if _showing_full_leaderboard else "View Full Leaderboard"
 
 	# Create an entry row for each leaderboard entry
 	for entry in entries:
@@ -368,6 +388,25 @@ func _on_leaderboard_ready(entries: Array, player_rank: int, _player_time: float
 		tween.tween_property(leaderboard_entries, "modulate:a", 1.0, 0.35) \
 			.set_ease(Tween.EASE_OUT) \
 			.set_trans(Tween.TRANS_CUBIC)
+
+
+func _on_full_leaderboard_pressed() -> void:
+	var wl := get_node_or_null("/root/WeeklyLeaderboard")
+	if not wl:
+		return
+	var show_nearby: bool = full_leaderboard_button.text == "Show Nearby Players"
+	full_leaderboard_button.disabled = true
+	full_leaderboard_button.text = "Loading..."
+	leaderboard_status.text = "Loading leaderboard..."
+	leaderboard_status.visible = true
+	leaderboard_status.modulate = Color(1, 1, 1, 0.6)
+	leaderboard_entries.visible = false
+	_reset_leaderboard()
+	_showing_full_leaderboard = not show_nearby
+	if show_nearby:
+		wl.download_entries_around_player(_completed_level_path)
+	else:
+		wl.download_full_leaderboard(_completed_level_path)
 
 
 func _on_leaderboard_timeout() -> void:
@@ -468,7 +507,7 @@ func _fade_out_all() -> void:
 
 func _focus_overlay_button() -> void:
 	if _is_weekly:
-		for btn in [restart_button, discord_button, menu_button]:
+		for btn in [restart_button, discord_button, menu_button, full_leaderboard_button]:
 			if btn and not btn.disabled and btn.visible:
 				btn.grab_focus()
 				return

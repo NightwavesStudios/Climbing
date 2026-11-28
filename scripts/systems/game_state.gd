@@ -2,7 +2,33 @@ extends Node
 ## Autoload singleton for managing game state, collections, and progression
 
 # Debug flags
-var debug_unlock_all: bool = true  # Set to true to unlock all collections and levels
+var debug_unlock_all: bool = false  # Keep progression locks active in shipped builds
+
+# ── Build mode flag ──────────────────────────────────────────────────────────
+## Set to true for the demo build (gym only), false for the full game.
+##
+## When true:
+##   • `get_all_collection_ids()` returns only `[&"intro-gym"]`
+##   • Completing the gym tutorial shows the "Demo Complete" flow
+##   • `level_completed._is_demo_end()` returns true at the end of the gym
+##
+## When false:
+##   • `get_all_collection_ids()` returns the collections in `FULL_GAME_COLLECTIONS`
+##   • The "Demo Complete" overlay is never shown
+##   • Players flow from the gym straight into granite / sandstone
+var IS_DEMO_MODE: bool = true
+
+## Collection IDs available in the demo build.
+const DEMO_COLLECTIONS: Array[String] = ["intro-gym"]
+
+## Collection IDs available in the full-game (non-demo) build.
+## Extend this list as new disciplines (building, ice, dws, …) ship.
+const FULL_GAME_COLLECTIONS: Array[String] = ["intro-gym", "granite-crag", "sandstone"]
+
+
+func is_demo_mode() -> bool:
+	## Convenience accessor — equivalent to reading `IS_DEMO_MODE` directly.
+	return IS_DEMO_MODE
 
 # Current gameplay state
 var current_level: String = ""
@@ -232,9 +258,26 @@ func get_collection_data(collection_id: String) -> Dictionary:
 	return COLLECTIONS.get(collection_id, {})
 
 func get_all_collection_ids() -> Array:
-	return COLLECTIONS.keys()
+	if IS_DEMO_MODE:
+		return DEMO_COLLECTIONS
+	# Full-game build — return only the collections that are actually shipped.
+	# (The COLLECTIONS dictionary may include still-WIP disciplines like
+	# building / ice / dws that we don't want exposed yet.)
+	var result: Array = []
+	for id in FULL_GAME_COLLECTIONS:
+		if id in COLLECTIONS:
+			result.append(id)
+	return result
+
+func get_effective_collection_ids() -> Array:
+	## Alias of `get_all_collection_ids()` — whichever collections are
+	## currently playable, gated by the build's demo / full-game setting.
+	return get_all_collection_ids()
 
 func is_collection_unlocked(collection_id: String) -> bool:
+	# Demo builds must never grant paid collections, even if debug unlocks are enabled.
+	if IS_DEMO_MODE and collection_id not in DEMO_COLLECTIONS:
+		return false
 	if debug_unlock_all:
 		return true
 
@@ -320,6 +363,9 @@ func _update_current_collection_from_level(level_path: String) -> void:
 # =============================================================================
 
 func is_level_unlocked(collection_id: String, level_index: int) -> bool:
+	# In the demo, only gym levels are available and they still follow progression.
+	if IS_DEMO_MODE and collection_id not in DEMO_COLLECTIONS:
+		return false
 	if debug_unlock_all:
 		return true
 
@@ -368,6 +414,9 @@ func get_next_unlocked_level_in_collection(collection_id: String) -> String:
 
 func get_next_level(level_path: String) -> String:
 	"""Get the next level in the same collection"""
+	# Never advance into paid content from a demo build, even via stale progression state.
+	if IS_DEMO_MODE and current_collection not in DEMO_COLLECTIONS:
+		return ""
 	# Prefer current_collection for lookup to avoid ambiguity
 	if current_collection != "":
 		var data = get_collection_data(current_collection)

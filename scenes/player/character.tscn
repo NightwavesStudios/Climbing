@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://bl2to4omx6gks" path="res://scripts/player/character.gd" id="1_pjt0s"]
 [ext_resource type="Texture2D" uid="uid://k8jd38xjth1r" path="res://assets/textures/icon.svg" id="2_wa5vi"]
 [ext_resource type="Texture2D" uid="uid://dk6fuvvqaqxos" path="res://assets/textures/light.png" id="3_unmdi"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/heartbeat.mp3" id="4_heart"]
+[ext_resource type="AudioStream" uid="uid://brvyjxiv4sjqq" path="res://assets/audio/sfx/heartbeat.mp3" id="4_heart"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wfnr8"]
 size = Vector2(150, 150)

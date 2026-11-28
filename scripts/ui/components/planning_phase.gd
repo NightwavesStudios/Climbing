@@ -146,10 +146,40 @@ func _update_hover() -> void:
 		var hold := _resolve_hold(nearest) if nearest else null
 		if hold and _is_hold_queryable(hold):
 			tooltip_label.text = _describe_hold(hold)
+			# Size to the actual text (bounded to the screen), instead of allowing
+			# the 40px scene placeholder to force every line into a narrow column.
+			var max_width: float = get_viewport().get_visible_rect().size.x - 24.0
+			var text_width: float = minf(360.0, max_width - 20.0)
+			tooltip_label.custom_minimum_size.x = minf(160.0, text_width)
+			tooltip_label.size.x = text_width
+			tooltip.custom_minimum_size.x = text_width + 20.0
+			tooltip.size.x = text_width + 20.0
 			tooltip.visible = true
-			_position_tooltip(hold)
+			# Park off-screen while the label lays out; _settle_tooltip_position
+			# picks the real spot once the panel has shrunk to fit the text.
+			tooltip.global_position = Vector2.ZERO
+			_settle_tooltip_position.call_deferred()
 		else:
 			tooltip.visible = false
+			_hovered_hold = null
+
+## After a tooltip text change, the PanelContainer shrinks to fit on the next
+## pass; this grabs that final size and clamps the tooltip onto the screen so
+## it never hangs off the edge.
+func _settle_tooltip_position() -> void:
+	if _hovered_hold == null or not tooltip.visible:
+		return
+	var hold := _resolve_hold(_hovered_hold)
+	if hold == null:
+		return
+	var canvas := get_viewport().get_canvas_transform()
+	var screen_pos: Vector2 = canvas * hold.global_position
+	var vp := get_viewport().get_visible_rect().size
+	var ts := tooltip.size
+	tooltip.global_position = Vector2(
+		clampf(screen_pos.x + 20.0, 4.0, vp.x - ts.x - 12.0),
+		clampf(screen_pos.y - ts.y - 12.0, 4.0, vp.y - ts.y - 12.0)
+	)
 
 func _is_hold_queryable(hold: Node) -> bool:
 	return "hold_type" in hold
@@ -166,11 +196,12 @@ func _resolve_hold(node: Node) -> Node:
 	return null
 
 func _position_tooltip(hold: Node) -> void:
+	# Kept for compatibility — current _update_hover waits for the deferred
+	# settle. New code should not rely on this for off-screen clamping.
 	var canvas := get_viewport().get_canvas_transform()
 	var screen_pos: Vector2 = canvas * hold.global_position
 	var vp := get_viewport().get_visible_rect().size
 	var ts := tooltip.size
-	# Give the tooltip a frame to size itself before clamping.
 	tooltip.global_position = Vector2(
 		clampf(screen_pos.x + 20.0, 4.0, vp.x - ts.x - 12.0),
 		clampf(screen_pos.y - ts.y - 12.0, 4.0, vp.y - ts.y - 12.0)

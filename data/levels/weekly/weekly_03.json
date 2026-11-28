@@ -1,0 +1,196 @@
+{
+	"crashpads": [
+		{
+			"x": -448.0,
+			"y": 96.0
+		},
+		{
+			"x": -224.0,
+			"y": 96.0
+		},
+		{
+			"x": 0.0,
+			"y": 96.0
+		},
+		{
+			"x": 224.0,
+			"y": 96.0
+		}
+	],
+	"discipline": "bouldering",
+	"environment": "menu sunset",
+	"grade": "VB",
+	"holds": [
+		{
+			"type": "CRIMP",
+			"x": -64.0,
+			"y": -224.0
+		},
+		{
+			"type": "CRIMP",
+			"x": -224.0,
+			"y": -320.0
+		},
+		{
+			"modifiers": [
+				{
+					"auto_reset": false,
+					"fall_delay": 4.0,
+					"fall_gravity": 1800.0,
+					"reset_delay": 4.0,
+					"shake_frequency": 22.0,
+					"shake_max_amp": 1.8,
+					"shake_ramp_speed": 1.8,
+					"type": "falling"
+				}
+			],
+			"type": "POCKET",
+			"x": -32.0,
+			"y": -480.0
+		},
+		{
+			"type": "FOOT",
+			"x": -32.0,
+			"y": -352.0
+		},
+		{
+			"type": "FOOT",
+			"x": -64.0,
+			"y": -128.0
+		},
+		{
+			"type": "POCKET",
+			"x": -160.0,
+			"y": -288.0
+		},
+		{
+			"modifiers": [
+				{
+					"auto_reset": false,
+					"fall_delay": 4.0,
+					"fall_gravity": 1800.0,
+					"reset_delay": 4.0,
+					"shake_frequency": 22.0,
+					"shake_max_amp": 1.8,
+					"shake_ramp_speed": 1.8,
+					"type": "falling"
+				}
+			],
+			"type": "POCKET",
+			"x": -128.0,
+			"y": -416.0
+		},
+		{
+			"type": "START",
+			"x": -128.0,
+			"y": -128.0
+		},
+		{
+			"type": "JUG",
+			"x": -96.0,
+			"y": -576.0
+		},
+		{
+			"type": "SLOPER",
+			"x": -128.0,
+			"y": -672.0
+		},
+		{
+			"type": "SLOPER",
+			"x": 64.0,
+			"y": -736.0
+		},
+		{
+			"type": "FOOT",
+			"x": 32.0,
+			"y": -640.0
+		},
+		{
+			"type": "FOOT",
+			"x": -128.0,
+			"y": -512.0
+		},
+		{
+			"type": "FOOT",
+			"x": -192.0,
+			"y": -576.0
+		},
+		{
+			"type": "FOOT",
+			"x": 0.0,
+			"y": -416.0
+		},
+		{
+			"type": "FOOT",
+			"x": -256.0,
+			"y": -256.0
+		},
+		{
+			"type": "FOOT",
+			"x": -192.0,
+			"y": -192.0
+		},
+		{
+			"type": "FOOT",
+			"x": -192.0,
+			"y": -64.0
+		},
+		{
+			"type": "FOOT",
+			"x": -96.0,
+			"y": -64.0
+		},
+		{
+			"type": "JUG",
+			"x": -32.0,
+			"y": -672.0
+		}
+	],
+	"name": "Weeklyv1",
+	"speed_time_limit": 60.0,
+	"time_of_day": -1,
+	"wall_polygon": {
+		"enabled": true,
+		"ground_left_index": 7,
+		"ground_right_index": 6,
+		"points": [
+			{
+				"x": -239.988830566406,
+				"y": -714.402221679688
+			},
+			{
+				"x": -76.1964111328125,
+				"y": -847.729248046875
+			},
+			{
+				"x": 112.792724609375,
+				"y": -767.545471191406
+			},
+			{
+				"x": 204.253662109375,
+				"y": -717.936584472656
+			},
+			{
+				"x": 54.1936645507812,
+				"y": -498.460876464844
+			},
+			{
+				"x": 38.17041015625,
+				"y": -267.780944824219
+			},
+			{
+				"x": 0.0,
+				"y": 86.0
+			},
+			{
+				"x": -421.333312988281,
+				"y": 86.0
+			}
+		],
+		"top_edge_indices": [
+			1
+		]
+	},
+	"weather": 5,
+	"weather_intensity": 1.0
+}

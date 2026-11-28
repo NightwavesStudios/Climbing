@@ -74,6 +74,14 @@ layout_mode = 2
 size_flags_horizontal = 4
 theme_override_constants/separation = 4
 
+[node name="FullLeaderboardButton" type="Button" parent="Box/VBox"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 14
+text = "View Full Leaderboard"
+script = ExtResource("2_qpkrs")
+
 [node name="LeaderboardStatus" type="Label" parent="Box/VBox"]
 visible = false
 layout_mode = 2
@@ -119,6 +127,7 @@ text = "Next Climb"
 autowrap_mode = 1
 script = ExtResource("2_qpkrs")
 
+[connection signal="pressed" from="Box/VBox/FullLeaderboardButton" to="." method="_on_full_leaderboard_pressed"]
 [connection signal="pressed" from="Box/VBox/RestartButton" to="." method="_on_restart_button_pressed"]
 [connection signal="pressed" from="Box/VBox/DiscordButton" to="." method="_on_discord_button_pressed"]
 [connection signal="pressed" from="Box/VBox/MenuButton" to="." method="_on_menu_button_pressed"]
