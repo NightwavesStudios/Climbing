@@ -27,25 +27,24 @@ var _steam_available := false
 ## GodotSteam ships as a GDExtension singleton, not a built-in. Declaring it
 ## here (shadowing the extension's global name) is what lets the project
 ## compile and run without the extension installed — editor work, headless
-## tests, and any build that ships without Steam.
-@warning_ignore("shadowed_global_identifier")
-var Steam: Variant = null
+## tests, and any build that ships without _steam.
+var _steam: Variant = null
 
 func _ready() -> void:
-	Steam = Engine.get_singleton("Steam") if Engine.has_singleton("Steam") else null
-	_steam_available = Steam != null and Steam.isSteamRunning()
+	_steam = Engine.get_singleton("Steam") if Engine.has_singleton("Steam") else null
+	_steam_available = _steam != null and _steam.isSteamRunning()
 	if not _steam_available:
 		print("Achievements: Steam not available — achievements disabled")
 
 func setAchievement(ach: String) -> void:
 	if not _steam_available:
 		return
-	var status: Dictionary = Steam.getAchievement(ach)
+	var status: Dictionary = _steam.getAchievement(ach)
 	if status.get("achieved", false):
 		print("Achievements: " + ach + " already unlocked!")
 		return
-	Steam.setAchievement(ach)
-	Steam.storeStats()
+	_steam.setAchievement(ach)
+	_steam.storeStats()
 	print("Achievements: Unlocked \"" + ach + "\"")
 
 func _update_progress_stat(ach: String, current: int, target: int) -> void:
@@ -53,11 +52,11 @@ func _update_progress_stat(ach: String, current: int, target: int) -> void:
 	Only calls indicateAchievementProgress if the achievement isn't already achieved."""
 	if not _steam_available:
 		return
-	if Steam.getAchievement(ach).get("achieved", false):
+	if _steam.getAchievement(ach).get("achieved", false):
 		return
 	var display: String = "%d/%d" % [current, target]
 	print("Achievements: Progress \"%s\" = %s" % [ach, display])
-	Steam.indicateAchievementProgress(ach, current, target)
+	_steam.indicateAchievementProgress(ach, current, target)
 
 # =============================================================================
 #  ACHIEVEMENT CHECKS  (called by game logic when events occur)

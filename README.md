@@ -11,7 +11,9 @@ weather system. Shipping on Steam (App ID `4484650`).
 - **Godot 4.5** (Forward Plus renderer).
 - **GodotSteam** is *optional*. The project compiles and runs without it:
   `achievements.gd` and `weekly_leaderboard.gd` resolve the `Steam` singleton at
-  runtime via `Engine.get_singleton("Steam")`, and every Steam call is guarded.
+  runtime into a member named `_steam` (never `Steam` itself — that shadows the
+  extension's native class and is a hard error in the editor), and every call is
+  guarded.
   Without the extension the game runs normally with achievements and
   leaderboards disabled.
 
@@ -27,7 +29,12 @@ godot --path . scenes/menus/splash_screen.tscn   # run directly
 Both checks run headless and are safe in CI:
 
 ```bash
-# Unit tests (modifier state machines, editor core, leaderboard merging)
+# Script lint — compiles every .gd and reports the ones that fail
+# (the same class of error the editor shows in Debugger → Errors)
+godot --headless --path . --script res://tools/lint_scripts.gd
+
+# Unit tests (modifier state machines, editor core, leaderboard merging,
+# content loadability)
 godot --headless --path . res://tests/test_runner.tscn
 
 # Content validation (collections, levels, grades, hold/modifier types)
