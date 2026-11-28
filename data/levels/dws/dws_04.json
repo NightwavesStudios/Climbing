@@ -1,0 +1,137 @@
+{
+	"name": "Sea Cliff",
+	"grade": "V5",
+	"environment": "deep water solo",
+	"discipline": "bouldering",
+	"weather": 5,
+	"weather_intensity": 0.75,
+	"holds": [
+		{
+			"type": "START",
+			"x": 0.0,
+			"y": 0.0
+		},
+		{
+			"type": "JUG",
+			"x": 52.0,
+			"y": -56.67
+		},
+		{
+			"type": "FOOT",
+			"x": 10.0,
+			"y": -30.67
+		},
+		{
+			"type": "CRIMP",
+			"x": 20.8,
+			"y": -121.83,
+			"modifiers": [
+				{
+					"type": "slippery",
+					"pressure_mult": 1.8,
+					"slip_after": 2.2
+				}
+			]
+		},
+		{
+			"type": "JUG",
+			"x": 93.6,
+			"y": -170.0,
+			"modifiers": [
+				{
+					"type": "fragile",
+					"break_pressure": 68.0,
+					"grace_time": 0.5
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 51.6,
+			"y": -144.0
+		},
+		{
+			"type": "JUG",
+			"x": 41.6,
+			"y": -226.67
+		},
+		{
+			"type": "JUG",
+			"x": 72.8,
+			"y": -291.83,
+			"modifiers": [
+				{
+					"type": "slippery",
+					"pressure_mult": 1.8,
+					"slip_after": 2.2
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 30.8,
+			"y": -265.83
+		},
+		{
+			"type": "JUG",
+			"x": 0.0,
+			"y": -340.0
+		},
+		{
+			"type": "CRIMP",
+			"x": 52.0,
+			"y": -396.67,
+			"modifiers": [
+				{
+					"type": "fragile",
+					"break_pressure": 68.0,
+					"grace_time": 0.5
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 10.0,
+			"y": -370.67
+		},
+		{
+			"type": "JUG",
+			"x": 20.8,
+			"y": -461.83,
+			"modifiers": [
+				{
+					"type": "slippery",
+					"pressure_mult": 1.8,
+					"slip_after": 2.2
+				}
+			]
+		}
+	],
+	"crashpads": [],
+	"wall_polygon": {
+		"enabled": true,
+		"ground_left_index": 3,
+		"ground_right_index": 2,
+		"top_edge_indices": [
+			0
+		],
+		"points": [
+			{
+				"x": -284.0,
+				"y": -660.0
+			},
+			{
+				"x": 265.1,
+				"y": -658.24
+			},
+			{
+				"x": 276.0,
+				"y": 214.0
+			},
+			{
+				"x": -276.0,
+				"y": 214.0
+			}
+		]
+	}
+}

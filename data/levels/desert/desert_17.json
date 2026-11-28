@@ -1,0 +1,190 @@
+{
+	"name": "Copper Roof",
+	"grade": "V8",
+	"environment": "desert",
+	"discipline": "bouldering",
+	"weather": 7,
+	"weather_intensity": 0.95,
+	"holds": [
+		{
+			"type": "START",
+			"x": 0.0,
+			"y": 0.0
+		},
+		{
+			"type": "CRIMP",
+			"x": 56.4,
+			"y": -39.41
+		},
+		{
+			"type": "FOOT",
+			"x": 14.4,
+			"y": -13.41
+		},
+		{
+			"type": "SLOPER",
+			"x": -75.2,
+			"y": -85.77,
+			"modifiers": [
+				{
+					"type": "slippery",
+					"pressure_mult": 2.64,
+					"slip_after": 1.36
+				}
+			]
+		},
+		{
+			"type": "POCKET",
+			"x": 18.8,
+			"y": -139.09,
+			"modifiers": [
+				{
+					"type": "hot",
+					"base_heat": 2.05,
+					"ramp_per_second": 1.4,
+					"max_extra": 6.0
+				},
+				{
+					"type": "fragile",
+					"break_pressure": 53.0,
+					"grace_time": 0.29
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": -23.2,
+			"y": -113.09
+		},
+		{
+			"type": "UNDERCLING",
+			"x": -37.6,
+			"y": -178.5
+		},
+		{
+			"type": "CRIMP",
+			"x": 94.0,
+			"y": -224.86,
+			"modifiers": [
+				{
+					"type": "slippery",
+					"pressure_mult": 2.64,
+					"slip_after": 1.36
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 52.0,
+			"y": -198.86
+		},
+		{
+			"type": "CRIMP",
+			"x": 0.0,
+			"y": -278.18,
+			"modifiers": [
+				{
+					"type": "hot",
+					"base_heat": 2.05,
+					"ramp_per_second": 1.4,
+					"max_extra": 6.0
+				}
+			]
+		},
+		{
+			"type": "SLOPER",
+			"x": 56.4,
+			"y": -317.59,
+			"modifiers": [
+				{
+					"type": "fragile",
+					"break_pressure": 53.0,
+					"grace_time": 0.29
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 14.4,
+			"y": -291.59
+		},
+		{
+			"type": "POCKET",
+			"x": -75.2,
+			"y": -363.95,
+			"modifiers": [
+				{
+					"type": "slippery",
+					"pressure_mult": 2.64,
+					"slip_after": 1.36
+				}
+			]
+		},
+		{
+			"type": "UNDERCLING",
+			"x": 18.8,
+			"y": -417.27,
+			"modifiers": [
+				{
+					"type": "hot",
+					"base_heat": 2.05,
+					"ramp_per_second": 1.4,
+					"max_extra": 6.0
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": -23.2,
+			"y": -391.27
+		},
+		{
+			"type": "CRIMP",
+			"x": -37.6,
+			"y": -456.68
+		},
+		{
+			"type": "TOP",
+			"x": -37.6,
+			"y": -560.68
+		}
+	],
+	"crashpads": [
+		{
+			"x": -253.0,
+			"y": 192.0
+		},
+		{
+			"x": 0.0,
+			"y": 192.0
+		},
+		{
+			"x": 253.0,
+			"y": 192.0
+		}
+	],
+	"wall_polygon": {
+		"enabled": true,
+		"ground_left_index": 3,
+		"ground_right_index": 2,
+		"top_edge_indices": [],
+		"points": [
+			{
+				"x": -215.0,
+				"y": -660.0
+			},
+			{
+				"x": 266.3,
+				"y": -658.24
+			},
+			{
+				"x": 259.0,
+				"y": 214.0
+			},
+			{
+				"x": -259.0,
+				"y": 214.0
+			}
+		]
+	}
+}

@@ -1,34 +1,21 @@
 extends Node
-## Autoload singleton for managing game state, collections, and progression
-
-# Debug flags
-var debug_unlock_all: bool = false  # Keep progression locks active in shipped builds
-
-# ── Build mode flag ──────────────────────────────────────────────────────────
-## Set to true for the demo build (gym only), false for the full game.
+## Autoload singleton for managing game state, collections, and progression.
 ##
-## When true:
-##   • `get_all_collection_ids()` returns only `[&"intro-gym"]`
-##   • Completing the gym tutorial shows the "Demo Complete" flow
-##   • `level_completed._is_demo_end()` returns true at the end of the gym
-##
-## When false:
-##   • `get_all_collection_ids()` returns the collections in `FULL_GAME_COLLECTIONS`
-##   • The "Demo Complete" overlay is never shown
-##   • Players flow from the gym straight into granite / sandstone
-var IS_DEMO_MODE: bool = true
+## Collections are data, not code: they live in `data/collections.json` and
+## their levels are discovered by scanning `data/levels/<level_dir>/`. Adding a
+## collection or a level therefore never requires touching this script.
 
-## Collection IDs available in the demo build.
-const DEMO_COLLECTIONS: Array[String] = ["intro-gym"]
+# ── Collection data ──────────────────────────────────────────────────────────
+const COLLECTIONS_PATH := "res://data/collections.json"
+const LEVELS_ROOT := "res://data/levels/"
 
-## Collection IDs available in the full-game (non-demo) build.
-## Extend this list as new disciplines (building, ice, dws, …) ship.
-const FULL_GAME_COLLECTIONS: Array[String] = ["intro-gym", "granite-crag", "sandstone"]
+## collection_id -> collection definition (see data/collections.json).
+## Populated by `_load_collections()` at startup.
+var COLLECTIONS: Dictionary = {}
 
+## Ordered collection ids, exactly as authored in the JSON.
+var _collection_order: Array[String] = []
 
-func is_demo_mode() -> bool:
-	## Convenience accessor — equivalent to reading `IS_DEMO_MODE` directly.
-	return IS_DEMO_MODE
 
 # Current gameplay state
 var current_level: String = ""
@@ -49,99 +36,9 @@ var weekly_best_times: Dictionary = {}
 # Climb metadata storage (name and grade for each level)
 var climb_metadata: Dictionary = {}  # level_path: {name: String, grade: String}
 
-# Collection definitions
-const COLLECTIONS = {
-	"intro-gym": {
-		"name": "Gym",
-		"description": "Learn the basics of climbing",
-		"unlock_requirement": {"type": "always"},
-		"levels": [
-			"res://data/levels/tutorial/tutorial_01.json",
-			"res://data/levels/tutorial/tutorial_02.json",
-			"res://data/levels/tutorial/tutorial_03.json",
-			"res://data/levels/tutorial/tutorial_04.json",
-			"res://data/levels/tutorial/tutorial_05.json",
-			"res://data/levels/tutorial/tutorial_06.json",
-			"res://data/levels/tutorial/tutorial_07.json",
-			"res://data/levels/tutorial/tutorial_08.json",
-			"res://data/levels/tutorial/tutorial_09.json",
-			"res://data/levels/tutorial/tutorial_10.json",
-			"res://data/levels/tutorial/tutorial_11.json",
-			"res://data/levels/tutorial/tutorial_12.json",
-			"res://data/levels/tutorial/tutorial_13.json",
-			"res://data/levels/tutorial/tutorial_14.json",
-		]
-	},
-	"granite-crag": {
-		"name": "Granite",
-		"description": "",
-		"unlock_requirement": {
-			"type": "collection_complete",
-			"collection": "intro-gym"
-		},
-		"levels": [
-			"res://data/levels/granite_crag/granite_crag_01.json",
-			"res://data/levels/granite_crag/granite_crag_02.json",
-			"res://data/levels/granite_crag/granite_crag_03.json",
-			"res://data/levels/granite_crag/granite_crag_04.json",
-			"res://data/levels/granite_crag/granite_crag_05.json",
-			"res://data/levels/granite_crag/granite_crag_06.json",
-			"res://data/levels/granite_crag/granite_crag_07.json",
-			"res://data/levels/granite_crag/granite_crag_08.json",
-			"res://data/levels/granite_crag/granite_crag_09.json",
-			"res://data/levels/granite_crag/granite_crag_10.json",
-		]
-	},
-	"sandstone": {
-	"name": "Sandstone",
-	"description": "",
-	"unlock_requirement": {
-		"type": "collection_complete",
-		"collection": "intro-gym"  # or whatever should gate it
-	},
-	"levels": [
-		"res://data/levels/sandstone/sandstone_01.json",
-		"res://data/levels/sandstone/sandstone_02.json",
-		# etc.
-	]
-},
-	"building": {
-		"name": "Building",
-		"description": "",
-		"unlock_requirement": {
-			"type": "collection_complete",
-			"collection": "sandstone"
-		},
-		"levels": [
-			"res://data/levels/building/building_01.json",
-			"res://data/levels/building/building_02.json"
-		]
-	},
-	"deep-water-solo": {
-	"name": "Deep Water Solo",
-	"description": "",
-	"unlock_requirement": {
-		"type": "collection_complete",
-		"collection": "intro-gym"
-	},
-	"levels": [
-		"res://data/levels/dws/dws_01.json",
-		"res://data/levels/dws/dws_02.json",
-	]
-	},
-	"ice": {
-		"name": "Ice",
-		"description": "",
-		"unlock_requirement": {
-			"type": "collection_complete",
-			"collection": "intro-gym"
-		},
-		"levels": [
-			"res://data/levels/ice/ice_01.json",
-			"res://data/levels/ice/ice_02.json",
-		]
-	},
-}
+# Debug flags
+var debug_unlock_all: bool = false  # Keep progression locks active in shipped builds
+
 
 # =============================================================================
 # READY
@@ -150,12 +47,102 @@ const COLLECTIONS = {
 func _ready():
 	current_level = ""
 	current_collection = ""
+	_load_collections()
 	load_game()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		# Save game progress when the window is closed from anywhere
 		save_game()
+
+
+# =============================================================================
+# COLLECTION LOADING (data-driven)
+# =============================================================================
+
+func _load_collections() -> void:
+	COLLECTIONS.clear()
+	_collection_order.clear()
+
+	var data := _read_json(COLLECTIONS_PATH)
+	if data.is_empty():
+		push_error("GameState: could not load " + COLLECTIONS_PATH)
+		return
+
+	var entries: Array = data.get("collections", [])
+	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a.get("order", 0)) < int(b.get("order", 0))
+	)
+
+	for raw in entries:
+		if not raw is Dictionary:
+			continue
+		var def: Dictionary = (raw as Dictionary).duplicate(true)
+		var id: String = String(def.get("id", ""))
+		if id.is_empty():
+			push_warning("GameState: collection entry without an id — skipped")
+			continue
+
+		def["levels"] = _resolve_collection_levels(def)
+		if not def.has("unlock_requirement"):
+			def["unlock_requirement"] = {"type": "always"}
+
+		COLLECTIONS[id] = def
+		_collection_order.append(id)
+
+	print("GameState: loaded %d collections (%d levels total)" % [
+		COLLECTIONS.size(), get_total_levels_in_game()
+	])
+
+
+## Resolve a collection's level list. An explicit `levels` array in the JSON
+## wins; otherwise scan `data/levels/<level_dir>/` and sort by filename.
+func _resolve_collection_levels(def: Dictionary) -> Array:
+	if def.has("levels") and def["levels"] is Array:
+		var explicit: Array = []
+		for path in def["levels"]:
+			explicit.append(String(path))
+		return explicit
+
+	var level_dir := String(def.get("level_dir", ""))
+	if level_dir.is_empty():
+		return []
+
+	var dir_path := LEVELS_ROOT + level_dir + "/"
+	var found: Array[String] = []
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		# A planned collection with no content yet is not an error.
+		return []
+	dir.list_dir_begin()
+	var file_name := dir.get_next()
+	while file_name != "":
+		if not dir.current_is_dir() and (file_name.ends_with(".json") or file_name.ends_with(".climb")):
+			found.append(dir_path + file_name)
+		file_name = dir.get_next()
+	dir.list_dir_end()
+	found.sort()
+	return found
+
+
+func _read_json(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return {}
+	var raw := file.get_as_text()
+	file.close()
+	var json := JSON.new()
+	if json.parse(raw) != OK:
+		push_error("GameState: JSON parse error in %s at line %d: %s" % [
+			path, json.get_error_line(), json.get_error_message()
+		])
+		return {}
+	if not json.data is Dictionary:
+		return {}
+	return json.data
+
 
 # =============================================================================
 # LEVEL MANAGEMENT
@@ -215,6 +202,7 @@ func is_level_skipped(level_path: String) -> bool:
 func get_level_completion_time(level_path: String) -> float:
 	return completed_levels.get(level_path, 0.0)
 
+
 # =============================================================================
 # CLIMB METADATA (Name & Grade)
 # =============================================================================
@@ -226,6 +214,7 @@ func set_climb_metadata(level_path: String, climb_name: String, grade: String) -
 		"grade": grade
 	}
 	print("GameState: Set metadata for " + level_path + " - " + climb_name + " (" + grade + ")")
+
 
 func get_climb_name(level_path: String) -> String:
 	"""Get the name of a climb (returns empty string if not set)"""
@@ -243,6 +232,7 @@ func get_climb_metadata(level_path: String) -> Dictionary:
 	"""Get full metadata for a climb"""
 	return climb_metadata.get(level_path, {"name": "", "grade": ""})
 
+
 # =============================================================================
 # COLLECTION MANAGEMENT
 # =============================================================================
@@ -257,27 +247,27 @@ func get_current_collection() -> String:
 func get_collection_data(collection_id: String) -> Dictionary:
 	return COLLECTIONS.get(collection_id, {})
 
+## Every collection that exists in data/collections.json, in authored order.
 func get_all_collection_ids() -> Array:
-	if IS_DEMO_MODE:
-		return DEMO_COLLECTIONS
-	# Full-game build — return only the collections that are actually shipped.
-	# (The COLLECTIONS dictionary may include still-WIP disciplines like
-	# building / ice / dws that we don't want exposed yet.)
 	var result: Array = []
-	for id in FULL_GAME_COLLECTIONS:
+	for id in _collection_order:
 		if id in COLLECTIONS:
 			result.append(id)
 	return result
 
 func get_effective_collection_ids() -> Array:
-	## Alias of `get_all_collection_ids()` — whichever collections are
-	## currently playable, gated by the build's demo / full-game setting.
+	## Alias of `get_all_collection_ids()` — the collections currently playable.
 	return get_all_collection_ids()
 
+## Environment key (e.g. "granite") declared by a collection.
+func get_collection_environment(collection_id: String) -> String:
+	return String(get_collection_data(collection_id).get("environment", ""))
+
+## Declared difficulty window, e.g. { "v": ["VB", "V4"], "yds": ["5.5", "5.10"] }.
+func get_collection_grade_range(collection_id: String) -> Dictionary:
+	return get_collection_data(collection_id).get("grade_range", {})
+
 func is_collection_unlocked(collection_id: String) -> bool:
-	# Demo builds must never grant paid collections, even if debug unlocks are enabled.
-	if IS_DEMO_MODE and collection_id not in DEMO_COLLECTIONS:
-		return false
 	if debug_unlock_all:
 		return true
 
@@ -322,10 +312,11 @@ func get_collection_progress(collection_id: String) -> Dictionary:
 		if is_level_completed(level):
 			completed_count += 1
 
+	var total := float(levels.size())
 	return {
 		"completed": completed_count,
 		"total": levels.size(),
-		"percentage": (float(completed_count) / float(levels.size())) * 100.0
+		"percentage": (float(completed_count) / total) * 100.0 if total > 0.0 else 0.0
 	}
 
 func _check_collection_completion(level_path: String) -> void:
@@ -352,20 +343,18 @@ func _update_current_collection_from_level(level_path: String) -> void:
 			current_collection = collection_id
 			print("GameState: Current collection set to " + collection_id)
 			return
-	
+
 	# Check if this is a weekly level
 	if level_path.begins_with("res://data/levels/weekly/"):
 		current_collection = "weekly"
 		print("GameState: Current collection set to weekly")
+
 
 # =============================================================================
 # LEVEL LOCKING (Within Collections)
 # =============================================================================
 
 func is_level_unlocked(collection_id: String, level_index: int) -> bool:
-	# In the demo, only gym levels are available and they still follow progression.
-	if IS_DEMO_MODE and collection_id not in DEMO_COLLECTIONS:
-		return false
 	if debug_unlock_all:
 		return true
 
@@ -408,15 +397,13 @@ func get_next_unlocked_level_in_collection(collection_id: String) -> String:
 
 	return ""  # All levels complete
 
+
 # =============================================================================
 # PROGRESSION & STATS
 # =============================================================================
 
 func get_next_level(level_path: String) -> String:
 	"""Get the next level in the same collection"""
-	# Never advance into paid content from a demo build, even via stale progression state.
-	if IS_DEMO_MODE and current_collection not in DEMO_COLLECTIONS:
-		return ""
 	# Prefer current_collection for lookup to avoid ambiguity
 	if current_collection != "":
 		var data = get_collection_data(current_collection)
@@ -464,6 +451,7 @@ func get_overall_completion_percentage() -> float:
 	if total == 0:
 		return 0.0
 	return (float(completed_levels.size()) / float(total)) * 100.0
+
 
 # =============================================================================
 # STATS

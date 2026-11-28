@@ -19,7 +19,7 @@
 	],
 	"discipline": "bouldering",
 	"environment": "building",
-	"grade": "VB",
+	"grade": "V1",
 	"holds": [
 		{
 			"type": "WINDOW",
@@ -151,6 +151,6 @@
 			0
 		]
 	},
-	"weather": 4,
+	"weather": 5,
 	"weather_intensity": 1.0
 }

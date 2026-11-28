@@ -1,0 +1,217 @@
+{
+	"name": "Foliage",
+	"grade": "V6",
+	"environment": "jungle",
+	"discipline": "bouldering",
+	"weather": 1,
+	"weather_intensity": 0.65,
+	"holds": [
+		{
+			"type": "START",
+			"x": 0.0,
+			"y": 0.0
+		},
+		{
+			"type": "POCKET",
+			"x": 112.0,
+			"y": -43.35,
+			"modifiers": [
+				{
+					"type": "hidden",
+					"reveal_radius": 144.0
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 70.0,
+			"y": -17.35
+		},
+		{
+			"type": "JUG",
+			"x": 32.0,
+			"y": -75.38,
+			"modifiers": [
+				{
+					"type": "slippery",
+					"pressure_mult": 2.36,
+					"slip_after": 1.64
+				}
+			]
+		},
+		{
+			"type": "CRIMP",
+			"x": 80.0,
+			"y": -113.08,
+			"modifiers": [
+				{
+					"type": "fragile",
+					"break_pressure": 58.0,
+					"grace_time": 0.36
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 38.0,
+			"y": -87.08
+		},
+		{
+			"type": "CRIMP",
+			"x": -32.0,
+			"y": -156.42,
+			"modifiers": [
+				{
+					"type": "hidden",
+					"reveal_radius": 144.0
+				}
+			]
+		},
+		{
+			"type": "SLOPER",
+			"x": 48.0,
+			"y": -188.46,
+			"modifiers": [
+				{
+					"type": "slippery",
+					"pressure_mult": 2.36,
+					"slip_after": 1.64
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 6.0,
+			"y": -162.46
+		},
+		{
+			"type": "POCKET",
+			"x": 0.0,
+			"y": -226.15
+		},
+		{
+			"type": "JUG",
+			"x": 112.0,
+			"y": -269.5,
+			"modifiers": [
+				{
+					"type": "hidden",
+					"reveal_radius": 144.0
+				},
+				{
+					"type": "fragile",
+					"break_pressure": 58.0,
+					"grace_time": 0.36
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 70.0,
+			"y": -243.5
+		},
+		{
+			"type": "CRIMP",
+			"x": 32.0,
+			"y": -301.54,
+			"modifiers": [
+				{
+					"type": "slippery",
+					"pressure_mult": 2.36,
+					"slip_after": 1.64
+				}
+			]
+		},
+		{
+			"type": "CRIMP",
+			"x": 80.0,
+			"y": -339.23
+		},
+		{
+			"type": "FOOT",
+			"x": 38.0,
+			"y": -313.23
+		},
+		{
+			"type": "SLOPER",
+			"x": -32.0,
+			"y": -382.58,
+			"modifiers": [
+				{
+					"type": "hidden",
+					"reveal_radius": 144.0
+				}
+			]
+		},
+		{
+			"type": "POCKET",
+			"x": 48.0,
+			"y": -414.62,
+			"modifiers": [
+				{
+					"type": "slippery",
+					"pressure_mult": 2.36,
+					"slip_after": 1.64
+				},
+				{
+					"type": "fragile",
+					"break_pressure": 58.0,
+					"grace_time": 0.36
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 6.0,
+			"y": -388.62
+		},
+		{
+			"type": "JUG",
+			"x": 0.0,
+			"y": -452.31
+		},
+		{
+			"type": "TOP",
+			"x": 0.0,
+			"y": -556.31
+		}
+	],
+	"crashpads": [
+		{
+			"x": -257.0,
+			"y": 192.0
+		},
+		{
+			"x": 0.0,
+			"y": 192.0
+		},
+		{
+			"x": 257.0,
+			"y": 192.0
+		}
+	],
+	"wall_polygon": {
+		"enabled": true,
+		"ground_left_index": 3,
+		"ground_right_index": 2,
+		"top_edge_indices": [],
+		"points": [
+			{
+				"x": -297.0,
+				"y": -640.0
+			},
+			{
+				"x": 243.0,
+				"y": -638.24
+			},
+			{
+				"x": 263.0,
+				"y": 214.0
+			},
+			{
+				"x": -263.0,
+				"y": 214.0
+			}
+		]
+	}
+}

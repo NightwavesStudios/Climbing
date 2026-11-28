@@ -367,7 +367,7 @@ func get_state_pressure(delta: float, body_offset: float, time_static: float, fo
 		pressure += time_static * 0.2 * delta
 	if foot_support_ratio > 0.0:
 		pressure *= 1.0 - (0.5 * foot_support_ratio)
-	return pressure
+	return _chain_modifiers(&"modify_pressure", pressure, delta)
 
 func get_recovery_rate(delta: float, body_balance: float, foot_support_ratio: float) -> float:
 	if rest_value <= 0.0:
@@ -375,7 +375,17 @@ func get_recovery_rate(delta: float, body_balance: float, foot_support_ratio: fl
 	var recovery = rest_value * delta
 	recovery += body_balance * 0.5 * delta
 	recovery *= 0.5 + 0.5 * foot_support_ratio
-	return recovery
+	return _chain_modifiers(&"modify_recovery", recovery, delta)
+
+## Apply every attached modifier that implements `method` to `value`, in child
+## order. This is the single place where hold behaviour composes, so fragile /
+## slippery / hot stack predictably instead of each reaching around the others.
+func _chain_modifiers(method: StringName, value: float, delta: float) -> float:
+	var result := value
+	for child in get_children():
+		if child.has_method(method):
+			result = child.call(method, result, delta)
+	return result
 
 func notify_climb_start():
 	for child in get_children():

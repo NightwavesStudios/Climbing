@@ -1,0 +1,39 @@
+{
+	"name": "The Whole Rack",
+	"grade": "V8",
+	"environment": "big wall",
+	"discipline": "bouldering",
+	"weather": 5,
+	"weather_intensity": 0.9,
+	"holds": [
+		{ "type": "START", "x": 0.0, "y": 0.0 },
+		{ "type": "JUG", "x": -96.0, "y": -128.0, "modifiers": [{ "type": "switching", "on_time": 2.5, "off_time": 1.5, "phase_offset": 0.0 }] },
+		{ "type": "JUG", "x": 96.0, "y": -208.0, "modifiers": [{ "type": "moving", "speed": 55.0, "end_x": -96.0, "end_y": -208.0 }] },
+		{ "type": "CRIMP", "x": 0.0, "y": -288.0, "modifiers": [{ "type": "fragile", "break_pressure": 50.0 }, { "type": "hot", "base_heat": 1.5 }] },
+		{ "type": "JUG", "x": -96.0, "y": -368.0, "modifiers": [{ "type": "slippery", "pressure_mult": 2.2, "slip_after": 1.5 }] },
+		{ "type": "CRIMP", "x": 96.0, "y": -448.0, "modifiers": [{ "type": "hidden", "reveal_radius": 140.0 }] },
+		{ "type": "JUG", "x": 0.0, "y": -528.0, "modifiers": [{ "type": "falling", "fall_delay": 2.2 }] },
+		{ "type": "FOOT", "x": -32.0, "y": -64.0 },
+		{ "type": "FOOT", "x": 32.0, "y": -160.0 },
+		{ "type": "FOOT", "x": -32.0, "y": -256.0 },
+		{ "type": "FOOT", "x": 32.0, "y": -352.0 },
+		{ "type": "FOOT", "x": -32.0, "y": -448.0 }
+	],
+	"crashpads": [
+		{ "x": 0.0, "y": 192.0 },
+		{ "x": -224.0, "y": 192.0 },
+		{ "x": 224.0, "y": 192.0 }
+	],
+	"wall_polygon": {
+		"enabled": true,
+		"ground_left_index": 3,
+		"ground_right_index": 2,
+		"top_edge_indices": [0],
+		"points": [
+			{ "x": -222.99, "y": -640.0 },
+			{ "x": 237.93, "y": -640.0 },
+			{ "x": 244.59, "y": 214.0 },
+			{ "x": -215.29, "y": 214.0 }
+		]
+	}
+}

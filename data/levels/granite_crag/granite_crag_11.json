@@ -1,0 +1,110 @@
+{
+	"name": "Jammed Crack",
+	"grade": "V2",
+	"environment": "granite",
+	"discipline": "bouldering",
+	"weather": 5,
+	"weather_intensity": 0.65,
+	"holds": [
+		{
+			"type": "START",
+			"x": 0.0,
+			"y": 0.0
+		},
+		{
+			"type": "JUG",
+			"x": 31.2,
+			"y": -47.81
+		},
+		{
+			"type": "FOOT",
+			"x": -10.8,
+			"y": -21.81
+		},
+		{
+			"type": "JUG",
+			"x": -41.6,
+			"y": -104.06
+		},
+		{
+			"type": "CRIMP",
+			"x": 10.4,
+			"y": -168.75
+		},
+		{
+			"type": "FOOT",
+			"x": -31.6,
+			"y": -142.75
+		},
+		{
+			"type": "JUG",
+			"x": -20.8,
+			"y": -216.56
+		},
+		{
+			"type": "JUG",
+			"x": 52.0,
+			"y": -272.81
+		},
+		{
+			"type": "FOOT",
+			"x": 10.0,
+			"y": -246.81
+		},
+		{
+			"type": "JUG",
+			"x": 0.0,
+			"y": -337.5
+		},
+		{
+			"type": "JUG",
+			"x": 31.2,
+			"y": -385.31
+		},
+		{
+			"type": "FOOT",
+			"x": -10.8,
+			"y": -359.31
+		}
+	],
+	"crashpads": [
+		{
+			"x": -253.0,
+			"y": 192.0
+		},
+		{
+			"x": 0.0,
+			"y": 192.0
+		},
+		{
+			"x": 253.0,
+			"y": 192.0
+		}
+	],
+	"wall_polygon": {
+		"enabled": true,
+		"ground_left_index": 3,
+		"ground_right_index": 2,
+		"top_edge_indices": [
+			0
+		],
+		"points": [
+			{
+				"x": -293.0,
+				"y": -600.0
+			},
+			{
+				"x": 239.0,
+				"y": -598.24
+			},
+			{
+				"x": 259.0,
+				"y": 214.0
+			},
+			{
+				"x": -259.0,
+				"y": 214.0
+			}
+		]
+	}
+}

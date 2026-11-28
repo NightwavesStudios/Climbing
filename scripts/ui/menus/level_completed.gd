@@ -8,7 +8,7 @@ signal next_level_requested(next_level_path: String)
 signal menu_requested
 signal restart_requested
 ## Emitted when the player completes the last demo level (gym tutorial).
-signal demo_finished
+signal level_completed_closed
 
 const DISCORD_URL  := "https://discord.gg/5JyxqfsAbq"
 
@@ -32,7 +32,7 @@ const DISCORD_URL  := "https://discord.gg/5JyxqfsAbq"
 @onready var next_button: Button       = $NextButton
 
 ## Last collection accessible in the demo — levels beyond this are gated.
-const DEMO_END_COLLECTION := "intro-gym"
+
 
 var _completed_level_path: String = ""
 var _active_tweens: Array[Tween] = []
@@ -95,10 +95,6 @@ func _get_next_destination(level_path: String) -> String:
 		return next_in_collection
 
 	var current_col: String = GameState.get_current_collection()
-	# In demo mode, the gym is the end of the game — don't spill into
-	# granite / sandstone even if those collections happen to be unlocked.
-	if GameState.IS_DEMO_MODE and current_col == DEMO_END_COLLECTION:
-		return ""
 
 	var collection_ids: Array = GameState.get_all_collection_ids()
 	var current_col_index: int = collection_ids.find(current_col)
@@ -117,13 +113,6 @@ func _is_last_in_collection(level_path: String) -> bool:
 	return GameState.get_next_level(level_path) == ""
 
 
-func _is_demo_end(level_path: String) -> bool:
-	# Full-game builds never hit the demo-end flow — even if the player
-	# finishes the gym tutorial, more disciplines are still available.
-	if not GameState.IS_DEMO_MODE:
-		return false
-	var current_col: String = GameState.get_current_collection()
-	return current_col == DEMO_END_COLLECTION and GameState.get_next_level(level_path) == ""
 
 
 # =============================================================================
@@ -207,14 +196,9 @@ func _show_normal_overlay() -> void:
 
 	# Configure the Next button
 	var next_dest: String = _get_next_destination(_completed_level_path)
-	var is_demo_end := _is_demo_end(_completed_level_path)
 
 	if next_button:
-		if is_demo_end:
-			next_button.visible = true
-			next_button.disabled = false
-			next_button.text = "Demo Complete"
-		elif next_dest == "":
+		if next_dest == "":
 			next_button.visible = false
 			next_button.disabled = true
 		else:
@@ -530,11 +514,6 @@ func _kill_active_tweens() -> void:
 func _on_next_button_pressed() -> void:
 	var next_dest: String = _get_next_destination(_completed_level_path)
 	if next_dest == "":
-		if _is_demo_end(_completed_level_path):
-			_kill_active_tweens()
-			await _fade_out_all()
-			demo_finished.emit()
-			return
 		if next_button:
 			next_button.visible = false
 			next_button.disabled = true

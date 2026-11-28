@@ -1,0 +1,219 @@
+{
+	"name": "Mantle Shelf",
+	"grade": "V8",
+	"environment": "sandstone",
+	"discipline": "bouldering",
+	"weather": 5,
+	"weather_intensity": 0.85,
+	"holds": [
+		{
+			"type": "START",
+			"x": 0.0,
+			"y": 0.0
+		},
+		{
+			"type": "POCKET",
+			"x": 151.2,
+			"y": -35.22
+		},
+		{
+			"type": "FOOT",
+			"x": 109.2,
+			"y": -9.22
+		},
+		{
+			"type": "POCKET",
+			"x": 43.2,
+			"y": -61.25
+		},
+		{
+			"type": "SLOPER",
+			"x": 108.0,
+			"y": -91.88,
+			"modifiers": [
+				{
+					"type": "fragile",
+					"break_pressure": 48.0,
+					"grace_time": 0.22
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 66.0,
+			"y": -65.88
+		},
+		{
+			"type": "CRIMP",
+			"x": -43.2,
+			"y": -127.09
+		},
+		{
+			"type": "UNDERCLING",
+			"x": 64.8,
+			"y": -153.12,
+			"modifiers": [
+				{
+					"type": "falling",
+					"fall_delay": 2.08
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 22.8,
+			"y": -127.12
+		},
+		{
+			"type": "POCKET",
+			"x": 0.0,
+			"y": -183.75
+		},
+		{
+			"type": "POCKET",
+			"x": 151.2,
+			"y": -218.97,
+			"modifiers": [
+				{
+					"type": "fragile",
+					"break_pressure": 48.0,
+					"grace_time": 0.22
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 109.2,
+			"y": -192.97
+		},
+		{
+			"type": "SLOPER",
+			"x": 43.2,
+			"y": -245.0
+		},
+		{
+			"type": "CRIMP",
+			"x": 108.0,
+			"y": -275.62
+		},
+		{
+			"type": "FOOT",
+			"x": 66.0,
+			"y": -249.62
+		},
+		{
+			"type": "UNDERCLING",
+			"x": -43.2,
+			"y": -310.84,
+			"modifiers": [
+				{
+					"type": "falling",
+					"fall_delay": 2.08
+				},
+				{
+					"type": "fragile",
+					"break_pressure": 48.0,
+					"grace_time": 0.22
+				}
+			]
+		},
+		{
+			"type": "POCKET",
+			"x": 64.8,
+			"y": -336.88,
+			"modifiers": [
+				{
+					"type": "fragile",
+					"break_pressure": 48.0,
+					"grace_time": 0.22
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 22.8,
+			"y": -310.88
+		},
+		{
+			"type": "POCKET",
+			"x": 0.0,
+			"y": -367.5
+		},
+		{
+			"type": "SLOPER",
+			"x": 151.2,
+			"y": -402.72
+		},
+		{
+			"type": "FOOT",
+			"x": 109.2,
+			"y": -376.72
+		},
+		{
+			"type": "CRIMP",
+			"x": 43.2,
+			"y": -428.75
+		},
+		{
+			"type": "UNDERCLING",
+			"x": 108.0,
+			"y": -459.38,
+			"modifiers": [
+				{
+					"type": "fragile",
+					"break_pressure": 48.0,
+					"grace_time": 0.22
+				},
+				{
+					"type": "falling",
+					"fall_delay": 2.08
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 66.0,
+			"y": -433.38
+		}
+	],
+	"crashpads": [
+		{
+			"x": -257.0,
+			"y": 192.0
+		},
+		{
+			"x": 0.0,
+			"y": 192.0
+		},
+		{
+			"x": 257.0,
+			"y": 192.0
+		}
+	],
+	"wall_polygon": {
+		"enabled": true,
+		"ground_left_index": 3,
+		"ground_right_index": 2,
+		"top_edge_indices": [
+			0
+		],
+		"points": [
+			{
+				"x": -245.0,
+				"y": -640.0
+			},
+			{
+				"x": 261.2,
+				"y": -638.24
+			},
+			{
+				"x": 263.0,
+				"y": 214.0
+			},
+			{
+				"x": -263.0,
+				"y": 214.0
+			}
+		]
+	}
+}

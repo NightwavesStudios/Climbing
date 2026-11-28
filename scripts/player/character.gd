@@ -762,6 +762,15 @@ func _apply_catch_penalty(s: HandState) -> void:
 		s.catch_boost = CATCH_DRAIN_BOOST_2; s.catch_timer = CATCH_DRAIN_BOOST_DURATION_2
 
 
+## Public read-only view of a limb's current grip pressure (0..PRESSURE_FAIL).
+## Hold modifiers that react to force (fragile holds) need this; they are not
+## allowed to reach into limb state directly.
+func get_limb_pressure(limb_node: Node2D) -> float:
+	for s in [lh, rh, lf, rf]:
+		if s != null and s.node == limb_node:
+			return s.pressure
+	return 0.0
+
 func _get_grip_force_scalar(pressure: float) -> float:
 	var t = pressure / PRESSURE_FAIL
 	if t < P2_FORCE_ONSET:  return 1.0

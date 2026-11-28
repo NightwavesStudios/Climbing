@@ -1,3 +1,17 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Export builds are generated artifacts, not source. Rebuild them from
+# export_presets.cfg instead of committing binaries.
+/export/
+
+# Generated engine API dump (regenerate with --dump-extension-api if needed).
+/extension_api.json
+
+# Local verification output
+/test_output/

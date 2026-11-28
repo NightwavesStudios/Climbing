@@ -15,7 +15,7 @@
 	],
 	"discipline": "roped",
 	"environment": "granite",
-	"grade": "5.10a",
+	"grade": "5.10",
 	"holds": [
 		{
 			"type": "START",

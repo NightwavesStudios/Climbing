@@ -23,7 +23,7 @@
 	],
 	"discipline": "roped",
 	"environment": "sandstone",
-	"grade": "5.5",
+	"grade": "5.9",
 	"holds": [
 		{
 			"type": "START",
@@ -340,8 +340,10 @@
 				"y": -835.914184570312
 			}
 		],
-		"top_edge_indices": []
+		"top_edge_indices": [
+			0
+		]
 	},
-	"weather": 7,
+	"weather": 5,
 	"weather_intensity": 1.0
 }

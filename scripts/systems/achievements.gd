@@ -24,8 +24,16 @@ const FALL_THRESHOLD         := 20
 
 var _steam_available := false
 
+## GodotSteam ships as a GDExtension singleton, not a built-in. Declaring it
+## here (shadowing the extension's global name) is what lets the project
+## compile and run without the extension installed — editor work, headless
+## tests, and any build that ships without Steam.
+@warning_ignore("shadowed_global_identifier")
+var Steam: Variant = null
+
 func _ready() -> void:
-	_steam_available = Engine.has_singleton("Steam") and Steam.isSteamRunning()
+	Steam = Engine.get_singleton("Steam") if Engine.has_singleton("Steam") else null
+	_steam_available = Steam != null and Steam.isSteamRunning()
 	if not _steam_available:
 		print("Achievements: Steam not available — achievements disabled")
 

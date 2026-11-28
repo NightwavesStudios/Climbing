@@ -1,0 +1,159 @@
+{
+	"name": "Black Box",
+	"grade": "V6",
+	"environment": "cave",
+	"discipline": "bouldering",
+	"weather": 2,
+	"weather_intensity": 0.85,
+	"holds": [
+		{
+			"type": "START",
+			"x": 0.0,
+			"y": 0.0
+		},
+		{
+			"type": "CRIMP",
+			"x": 92.4,
+			"y": -47.05
+		},
+		{
+			"type": "FOOT",
+			"x": 50.4,
+			"y": -21.05
+		},
+		{
+			"type": "SLOPER",
+			"x": 26.4,
+			"y": -81.82
+		},
+		{
+			"type": "JUG",
+			"x": 66.0,
+			"y": -122.73,
+			"modifiers": [
+				{
+					"type": "fragile",
+					"break_pressure": 63.0,
+					"grace_time": 0.43
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 24.0,
+			"y": -96.73
+		},
+		{
+			"type": "JUG",
+			"x": -26.4,
+			"y": -169.77
+		},
+		{
+			"type": "CRIMP",
+			"x": 39.6,
+			"y": -204.55,
+			"modifiers": [
+				{
+					"type": "falling",
+					"fall_delay": 2.92
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": -2.4,
+			"y": -178.55
+		},
+		{
+			"type": "CRIMP",
+			"x": 0.0,
+			"y": -245.45
+		},
+		{
+			"type": "SLOPER",
+			"x": 92.4,
+			"y": -292.5,
+			"modifiers": [
+				{
+					"type": "fragile",
+					"break_pressure": 63.0,
+					"grace_time": 0.43
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 50.4,
+			"y": -266.5
+		},
+		{
+			"type": "JUG",
+			"x": 26.4,
+			"y": -327.27
+		},
+		{
+			"type": "JUG",
+			"x": 66.0,
+			"y": -368.18
+		},
+		{
+			"type": "FOOT",
+			"x": 24.0,
+			"y": -342.18
+		},
+		{
+			"type": "CRIMP",
+			"x": -26.4,
+			"y": -415.23,
+			"modifiers": [
+				{
+					"type": "falling",
+					"fall_delay": 2.92
+				}
+			]
+		},
+		{
+			"type": "TOP",
+			"x": -26.4,
+			"y": -519.23
+		}
+	],
+	"crashpads": [
+		{
+			"x": -237.0,
+			"y": 192.0
+		},
+		{
+			"x": 0.0,
+			"y": 192.0
+		},
+		{
+			"x": 237.0,
+			"y": 192.0
+		}
+	],
+	"wall_polygon": {
+		"enabled": true,
+		"ground_left_index": 3,
+		"ground_right_index": 2,
+		"top_edge_indices": [],
+		"points": [
+			{
+				"x": -225.0,
+				"y": -600.0
+			},
+			{
+				"x": 241.2,
+				"y": -598.24
+			},
+			{
+				"x": 243.0,
+				"y": 214.0
+			},
+			{
+				"x": -243.0,
+				"y": 214.0
+			}
+		]
+	}
+}

@@ -1,0 +1,151 @@
+{
+	"name": "Foam Traverse",
+	"grade": "V7",
+	"environment": "deep water solo",
+	"discipline": "bouldering",
+	"weather": 1,
+	"weather_intensity": 0.85,
+	"holds": [
+		{
+			"type": "START",
+			"x": 0.0,
+			"y": 0.0
+		},
+		{
+			"type": "CRIMP",
+			"x": 39.6,
+			"y": -45.05
+		},
+		{
+			"type": "FOOT",
+			"x": -2.4,
+			"y": -19.05
+		},
+		{
+			"type": "CRIMP",
+			"x": -52.8,
+			"y": -98.05,
+			"modifiers": [
+				{
+					"type": "slippery",
+					"pressure_mult": 2.08,
+					"slip_after": 1.92
+				}
+			]
+		},
+		{
+			"type": "SLOPER",
+			"x": 13.2,
+			"y": -159.0,
+			"modifiers": [
+				{
+					"type": "fragile",
+					"break_pressure": 63.0,
+					"grace_time": 0.43
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": -28.8,
+			"y": -133.0
+		},
+		{
+			"type": "JUG",
+			"x": -26.4,
+			"y": -204.05
+		},
+		{
+			"type": "JUG",
+			"x": 66.0,
+			"y": -257.05,
+			"modifiers": [
+				{
+					"type": "slippery",
+					"pressure_mult": 2.08,
+					"slip_after": 1.92
+				},
+				{
+					"type": "falling",
+					"fall_delay": 2.92
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 24.0,
+			"y": -231.05
+		},
+		{
+			"type": "CRIMP",
+			"x": 0.0,
+			"y": -318.0
+		},
+		{
+			"type": "CRIMP",
+			"x": 39.6,
+			"y": -363.05,
+			"modifiers": [
+				{
+					"type": "fragile",
+					"break_pressure": 63.0,
+					"grace_time": 0.43
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": -2.4,
+			"y": -337.05
+		},
+		{
+			"type": "SLOPER",
+			"x": -52.8,
+			"y": -416.05,
+			"modifiers": [
+				{
+					"type": "slippery",
+					"pressure_mult": 2.08,
+					"slip_after": 1.92
+				}
+			]
+		},
+		{
+			"type": "JUG",
+			"x": 13.2,
+			"y": -477.0
+		},
+		{
+			"type": "FOOT",
+			"x": -28.8,
+			"y": -451.0
+		}
+	],
+	"crashpads": [],
+	"wall_polygon": {
+		"enabled": true,
+		"ground_left_index": 3,
+		"ground_right_index": 2,
+		"top_edge_indices": [
+			0
+		],
+		"points": [
+			{
+				"x": -251.0,
+				"y": -680.0
+			},
+			{
+				"x": 267.2,
+				"y": -678.24
+			},
+			{
+				"x": 269.0,
+				"y": 214.0
+			},
+			{
+				"x": -269.0,
+				"y": 214.0
+			}
+		]
+	}
+}

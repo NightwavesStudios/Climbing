@@ -13,6 +13,11 @@ const MODIFIER_DISPLAY_NAMES: Dictionary = {
 	"undercling": "Undercling",
 	"soft_hold": "Soft Hold",
 	"moving": "Moving",
+	"switching": "Switching On/Off",
+	"hidden": "Hidden",
+	"slippery": "Slippery",
+	"hot": "Hot",
+	"fragile": "Fragile",
 }
 
 func get_all_modifier_types() -> Array:
@@ -32,6 +37,16 @@ func create_modifier(type_key: String) -> Node:
 			return SoftHoldModifier.new()
 		"moving":
 			return MovingHoldModifier.new()
+		"switching":
+			return SwitchingHoldModifier.new()
+		"hidden":
+			return HiddenHoldModifier.new()
+		"slippery":
+			return SlipperyHoldModifier.new()
+		"hot":
+			return HotHoldModifier.new()
+		"fragile":
+			return FragileHoldModifier.new()
 		_:
 			return null
 

@@ -1,0 +1,123 @@
+{
+	"name": "Low Ceiling",
+	"grade": "V5",
+	"environment": "cave",
+	"discipline": "bouldering",
+	"weather": 2,
+	"weather_intensity": 0.65,
+	"holds": [
+		{
+			"type": "START",
+			"x": 0.0,
+			"y": 0.0
+		},
+		{
+			"type": "JUG",
+			"x": 31.2,
+			"y": -43.56
+		},
+		{
+			"type": "FOOT",
+			"x": -10.8,
+			"y": -17.56
+		},
+		{
+			"type": "JUG",
+			"x": -41.6,
+			"y": -94.81
+		},
+		{
+			"type": "CRIMP",
+			"x": 10.4,
+			"y": -153.75,
+			"modifiers": [
+				{
+					"type": "fragile",
+					"break_pressure": 68.0,
+					"grace_time": 0.5
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": -31.6,
+			"y": -127.75
+		},
+		{
+			"type": "JUG",
+			"x": -20.8,
+			"y": -197.31
+		},
+		{
+			"type": "JUG",
+			"x": 52.0,
+			"y": -248.56
+		},
+		{
+			"type": "FOOT",
+			"x": 10.0,
+			"y": -222.56
+		},
+		{
+			"type": "JUG",
+			"x": 0.0,
+			"y": -307.5
+		},
+		{
+			"type": "JUG",
+			"x": 31.2,
+			"y": -351.06,
+			"modifiers": [
+				{
+					"type": "fragile",
+					"break_pressure": 68.0,
+					"grace_time": 0.5
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": -10.8,
+			"y": -325.06
+		},
+		{
+			"type": "TOP",
+			"x": 31.2,
+			"y": -455.06
+		}
+	],
+	"crashpads": [
+		{
+			"x": -223.0,
+			"y": 192.0
+		},
+		{
+			"x": 223.0,
+			"y": 192.0
+		}
+	],
+	"wall_polygon": {
+		"enabled": true,
+		"ground_left_index": 3,
+		"ground_right_index": 2,
+		"top_edge_indices": [],
+		"points": [
+			{
+				"x": -263.0,
+				"y": -560.0
+			},
+			{
+				"x": 209.0,
+				"y": -558.24
+			},
+			{
+				"x": 229.0,
+				"y": 214.0
+			},
+			{
+				"x": -229.0,
+				"y": 214.0
+			}
+		]
+	}
+}

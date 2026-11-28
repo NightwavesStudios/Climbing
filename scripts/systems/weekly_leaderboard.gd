@@ -33,6 +33,13 @@ var _current_leaderboard_name: String = ""
 var _pending_operation: int = PendingOp.NONE
 var _pending_score_ms: int = 0
 var _steam_available := false
+
+## GodotSteam ships as a GDExtension singleton, not a built-in. Declaring it
+## here (shadowing the extension's global name) keeps this script compiling
+## (and the game booting) on machines without the extension installed.
+@warning_ignore("shadowed_global_identifier")
+var Steam: Variant = null
+
 # Cache of Steam persona names keyed by 64-bit steam_id.
 var _persona_names: Dictionary = {}
 # Last emitted leaderboard data, so we can refresh names when persona data loads async.
@@ -56,7 +63,8 @@ signal leaderboard_ready(entries: Array, player_rank: int, player_time: float)
 signal score_uploaded(success: bool, rank: int)
 
 func _ready() -> void:
-	_steam_available = Engine.has_singleton("Steam") and Steam.isSteamRunning()
+	Steam = Engine.get_singleton("Steam") if Engine.has_singleton("Steam") else null
+	_steam_available = Steam != null and Steam.isSteamRunning()
 	if not _steam_available:
 		print("WeeklyLeaderboard: Steam not available — leaderboard disabled")
 		return

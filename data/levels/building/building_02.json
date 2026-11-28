@@ -23,7 +23,7 @@
 	],
 	"discipline": "bouldering",
 	"environment": "building",
-	"grade": "VB",
+	"grade": "V1",
 	"holds": [
 		{
 			"custom_spawn": true,
@@ -141,8 +141,10 @@
 				"y": -10.0
 			}
 		],
-		"top_edge_indices": []
+		"top_edge_indices": [
+			0
+		]
 	},
-	"weather": 4,
+	"weather": 5,
 	"weather_intensity": 1.0
 }

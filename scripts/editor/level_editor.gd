@@ -299,8 +299,6 @@ func _ready():
 	# coming from the main menu).
 	var env_autoload := get_node_or_null("/root/EnvironmentConfig")
 	if env_autoload:
-		if GameState.is_demo_mode():
-			env_autoload.set_environment(0)
 		current_environment = env_autoload.get_current_environment_name().to_lower()
 
 	# The shared menu background (animated sunset sky) is an autoload that
@@ -1295,17 +1293,17 @@ func _attach_falling_modifier(hold: Node2D, data: Dictionary):
 			hold.apply_modifier(data)
 		return
 
-	var script = load("res://scripts/editor/editor_falling_modifier.gd")
-	if script == null:
-		push_error("level_editor: Could not load editor_falling_modifier.gd")
+	# Single implementation: the editor previews the same FallingHoldModifier
+	# the shipped game runs, so test mode can never diverge from real play.
+	var registry := get_node_or_null("/root/HoldModifierRegistry")
+	if registry == null:
+		push_error("level_editor: HoldModifierRegistry autoload not found")
 		return
-
-	var comp = Node.new()
-	comp.name = _FALLING_MOD_NODE_NAME
-	comp.set_script(script)
-	hold.add_child(comp)
-	comp.fall_delay   = float(data.get("fall_delay",   2.2))
-	comp.fall_gravity = float(data.get("fall_gravity", 1800.0))
+	var payload := data.duplicate(true)
+	payload["type"] = "falling"
+	var comp: Node = registry.attach_modifier(hold, payload)
+	if comp != null:
+		comp.name = _FALLING_MOD_NODE_NAME
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -1798,11 +1796,6 @@ func _set_custom_spawn(hold: Node2D):
 func _populate_environment_dropdown(dd: OptionButton):
 	dd.clear()
 	var env = get_node_or_null("/root/EnvironmentConfig")
-	if GameState.is_demo_mode():
-		dd.add_item("Gym")
-		dd.select(0)
-		dd.disabled = true
-		return
 	if env:
 		for t in env.get_all_environment_types():
 			dd.add_item(env.get_environment_name(t))
@@ -1811,8 +1804,6 @@ func _populate_environment_dropdown(dd: OptionButton):
 		dd.add_item("Gym"); dd.add_item("Granite"); dd.select(0)
 
 func on_environment_changed(index: int):
-	if GameState.is_demo_mode() and index != 0:
-		return
 	var env = get_node_or_null("/root/EnvironmentConfig")
 	if not env: return
 	var types = env.get_all_environment_types()

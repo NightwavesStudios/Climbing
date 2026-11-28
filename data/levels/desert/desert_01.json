@@ -1,0 +1,36 @@
+{
+	"name": "Heat Shimmer",
+	"grade": "V3",
+	"environment": "desert",
+	"discipline": "bouldering",
+	"weather": 7,
+	"weather_intensity": 1.0,
+	"holds": [
+		{ "type": "START", "x": 0.0, "y": 0.0 },
+		{ "type": "JUG", "x": -64.0, "y": -128.0, "modifiers": [{ "type": "hot", "base_heat": 1.5, "ramp_per_second": 1.0 }] },
+		{ "type": "CRIMP", "x": 64.0, "y": -192.0, "modifiers": [{ "type": "hot", "base_heat": 2.0, "ramp_per_second": 1.4 }] },
+		{ "type": "JUG", "x": -64.0, "y": -288.0 },
+		{ "type": "CRIMP", "x": 64.0, "y": -352.0, "modifiers": [{ "type": "fragile", "break_pressure": 45.0 }] },
+		{ "type": "FOOT", "x": -32.0, "y": -64.0 },
+		{ "type": "FOOT", "x": 32.0, "y": -160.0 },
+		{ "type": "FOOT", "x": -32.0, "y": -256.0 },
+		{ "type": "TOP", "x": 0.0, "y": -448.0 }
+	],
+	"crashpads": [
+		{ "x": 0.0, "y": 192.0 },
+		{ "x": -224.0, "y": 192.0 },
+		{ "x": 224.0, "y": 192.0 }
+	],
+	"wall_polygon": {
+		"enabled": true,
+		"ground_left_index": 3,
+		"ground_right_index": 2,
+		"top_edge_indices": [],
+		"points": [
+			{ "x": -222.99, "y": -545.92 },
+			{ "x": 237.93, "y": -544.16 },
+			{ "x": 244.59, "y": 214.0 },
+			{ "x": -215.29, "y": 214.0 }
+		]
+	}
+}

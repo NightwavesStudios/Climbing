@@ -1,0 +1,192 @@
+{
+	"name": "Green Room",
+	"grade": "V8",
+	"environment": "deep water solo",
+	"discipline": "bouldering",
+	"weather": 5,
+	"weather_intensity": 0.95,
+	"holds": [
+		{
+			"type": "START",
+			"x": 0.0,
+			"y": 0.0
+		},
+		{
+			"type": "SLOPER",
+			"x": 131.6,
+			"y": -52.71
+		},
+		{
+			"type": "FOOT",
+			"x": 89.6,
+			"y": -26.71
+		},
+		{
+			"type": "POCKET",
+			"x": 37.6,
+			"y": -91.67,
+			"modifiers": [
+				{
+					"type": "slippery",
+					"pressure_mult": 2.64,
+					"slip_after": 1.36
+				}
+			]
+		},
+		{
+			"type": "UNDERCLING",
+			"x": 94.0,
+			"y": -137.5,
+			"modifiers": [
+				{
+					"type": "fragile",
+					"break_pressure": 53.0,
+					"grace_time": 0.29
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 52.0,
+			"y": -111.5
+		},
+		{
+			"type": "CRIMP",
+			"x": -37.6,
+			"y": -190.21
+		},
+		{
+			"type": "CRIMP",
+			"x": 56.4,
+			"y": -229.17,
+			"modifiers": [
+				{
+					"type": "slippery",
+					"pressure_mult": 2.64,
+					"slip_after": 1.36
+				},
+				{
+					"type": "falling",
+					"fall_delay": 2.36
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 14.4,
+			"y": -203.17
+		},
+		{
+			"type": "SLOPER",
+			"x": 0.0,
+			"y": -275.0
+		},
+		{
+			"type": "POCKET",
+			"x": 131.6,
+			"y": -327.71,
+			"modifiers": [
+				{
+					"type": "fragile",
+					"break_pressure": 53.0,
+					"grace_time": 0.29
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 89.6,
+			"y": -301.71
+		},
+		{
+			"type": "UNDERCLING",
+			"x": 37.6,
+			"y": -366.67,
+			"modifiers": [
+				{
+					"type": "slippery",
+					"pressure_mult": 2.64,
+					"slip_after": 1.36
+				}
+			]
+		},
+		{
+			"type": "CRIMP",
+			"x": 94.0,
+			"y": -412.5
+		},
+		{
+			"type": "FOOT",
+			"x": 52.0,
+			"y": -386.5
+		},
+		{
+			"type": "CRIMP",
+			"x": -37.6,
+			"y": -465.21,
+			"modifiers": [
+				{
+					"type": "falling",
+					"fall_delay": 2.36
+				},
+				{
+					"type": "fragile",
+					"break_pressure": 53.0,
+					"grace_time": 0.29
+				}
+			]
+		},
+		{
+			"type": "SLOPER",
+			"x": 56.4,
+			"y": -504.17,
+			"modifiers": [
+				{
+					"type": "slippery",
+					"pressure_mult": 2.64,
+					"slip_after": 1.36
+				},
+				{
+					"type": "fragile",
+					"break_pressure": 53.0,
+					"grace_time": 0.29
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 14.4,
+			"y": -478.17
+		},
+		{
+			"type": "TOP",
+			"x": 56.4,
+			"y": -608.17
+		}
+	],
+	"crashpads": [],
+	"wall_polygon": {
+		"enabled": true,
+		"ground_left_index": 3,
+		"ground_right_index": 2,
+		"top_edge_indices": [],
+		"points": [
+			{
+				"x": -239.0,
+				"y": -700.0
+			},
+			{
+				"x": 290.3,
+				"y": -698.24
+			},
+			{
+				"x": 283.0,
+				"y": 214.0
+			},
+			{
+				"x": -283.0,
+				"y": 214.0
+			}
+		]
+	}
+}

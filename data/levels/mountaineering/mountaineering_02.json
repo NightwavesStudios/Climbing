@@ -1,0 +1,109 @@
+{
+	"name": "Shield Wall",
+	"grade": "V7",
+	"environment": "mountaineering",
+	"discipline": "bouldering",
+	"weather": 4,
+	"weather_intensity": 0.65,
+	"holds": [
+		{
+			"type": "START",
+			"x": 0.0,
+			"y": 0.0
+		},
+		{
+			"type": "JUG",
+			"x": 31.2,
+			"y": -71.19
+		},
+		{
+			"type": "FOOT",
+			"x": -10.8,
+			"y": -45.19
+		},
+		{
+			"type": "JUG",
+			"x": -41.6,
+			"y": -154.94
+		},
+		{
+			"type": "CRIMP",
+			"x": 10.4,
+			"y": -251.25
+		},
+		{
+			"type": "FOOT",
+			"x": -31.6,
+			"y": -225.25
+		},
+		{
+			"type": "JUG",
+			"x": -20.8,
+			"y": -322.44
+		},
+		{
+			"type": "JUG",
+			"x": 52.0,
+			"y": -406.19
+		},
+		{
+			"type": "FOOT",
+			"x": 10.0,
+			"y": -380.19
+		},
+		{
+			"type": "JUG",
+			"x": 0.0,
+			"y": -502.5
+		},
+		{
+			"type": "JUG",
+			"x": 31.2,
+			"y": -573.69
+		},
+		{
+			"type": "FOOT",
+			"x": -10.8,
+			"y": -547.69
+		},
+		{
+			"type": "TOP",
+			"x": 31.2,
+			"y": -677.69
+		}
+	],
+	"crashpads": [
+		{
+			"x": -203.0,
+			"y": 192.0
+		},
+		{
+			"x": 203.0,
+			"y": 192.0
+		}
+	],
+	"wall_polygon": {
+		"enabled": true,
+		"ground_left_index": 3,
+		"ground_right_index": 2,
+		"top_edge_indices": [],
+		"points": [
+			{
+				"x": -243.0,
+				"y": -820.0
+			},
+			{
+				"x": 189.0,
+				"y": -818.24
+			},
+			{
+				"x": 209.0,
+				"y": 214.0
+			},
+			{
+				"x": -209.0,
+				"y": 214.0
+			}
+		]
+	}
+}

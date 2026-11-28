@@ -1,0 +1,212 @@
+{
+	"name": "Moss Slab",
+	"grade": "V5",
+	"environment": "jungle",
+	"discipline": "bouldering",
+	"weather": 5,
+	"weather_intensity": 0.95,
+	"holds": [
+		{
+			"type": "START",
+			"x": 0.0,
+			"y": 0.0
+		},
+		{
+			"type": "SLOPER",
+			"x": 39.6,
+			"y": -38.96,
+			"modifiers": [
+				{
+					"type": "hidden",
+					"reveal_radius": 160.0
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": -2.4,
+			"y": -12.96
+		},
+		{
+			"type": "JUG",
+			"x": -52.8,
+			"y": -84.79,
+			"modifiers": [
+				{
+					"type": "slippery",
+					"pressure_mult": 2.08,
+					"slip_after": 1.92
+				}
+			]
+		},
+		{
+			"type": "JUG",
+			"x": 13.2,
+			"y": -137.5,
+			"modifiers": [
+				{
+					"type": "fragile",
+					"break_pressure": 63.0,
+					"grace_time": 0.43
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": -28.8,
+			"y": -111.5
+		},
+		{
+			"type": "CRIMP",
+			"x": -26.4,
+			"y": -176.46,
+			"modifiers": [
+				{
+					"type": "hidden",
+					"reveal_radius": 160.0
+				}
+			]
+		},
+		{
+			"type": "CRIMP",
+			"x": 66.0,
+			"y": -222.29,
+			"modifiers": [
+				{
+					"type": "slippery",
+					"pressure_mult": 2.08,
+					"slip_after": 1.92
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 24.0,
+			"y": -196.29
+		},
+		{
+			"type": "SLOPER",
+			"x": 0.0,
+			"y": -275.0
+		},
+		{
+			"type": "JUG",
+			"x": 39.6,
+			"y": -313.96,
+			"modifiers": [
+				{
+					"type": "hidden",
+					"reveal_radius": 160.0
+				},
+				{
+					"type": "fragile",
+					"break_pressure": 63.0,
+					"grace_time": 0.43
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": -2.4,
+			"y": -287.96
+		},
+		{
+			"type": "JUG",
+			"x": -52.8,
+			"y": -359.79,
+			"modifiers": [
+				{
+					"type": "slippery",
+					"pressure_mult": 2.08,
+					"slip_after": 1.92
+				}
+			]
+		},
+		{
+			"type": "CRIMP",
+			"x": 13.2,
+			"y": -412.5
+		},
+		{
+			"type": "FOOT",
+			"x": -28.8,
+			"y": -386.5
+		},
+		{
+			"type": "CRIMP",
+			"x": -26.4,
+			"y": -451.46,
+			"modifiers": [
+				{
+					"type": "hidden",
+					"reveal_radius": 160.0
+				}
+			]
+		},
+		{
+			"type": "SLOPER",
+			"x": 66.0,
+			"y": -497.29,
+			"modifiers": [
+				{
+					"type": "slippery",
+					"pressure_mult": 2.08,
+					"slip_after": 1.92
+				},
+				{
+					"type": "fragile",
+					"break_pressure": 63.0,
+					"grace_time": 0.43
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 24.0,
+			"y": -471.29
+		},
+		{
+			"type": "TOP",
+			"x": 66.0,
+			"y": -601.29
+		}
+	],
+	"crashpads": [
+		{
+			"x": -243.0,
+			"y": 192.0
+		},
+		{
+			"x": 0.0,
+			"y": 192.0
+		},
+		{
+			"x": 243.0,
+			"y": 192.0
+		}
+	],
+	"wall_polygon": {
+		"enabled": true,
+		"ground_left_index": 3,
+		"ground_right_index": 2,
+		"top_edge_indices": [],
+		"points": [
+			{
+				"x": -205.0,
+				"y": -700.0
+			},
+			{
+				"x": 256.3,
+				"y": -698.24
+			},
+			{
+				"x": 249.0,
+				"y": 214.0
+			},
+			{
+				"x": -249.0,
+				"y": 214.0
+			}
+		]
+	}
+}

@@ -34,6 +34,12 @@ const ENV_COLORS = {
 	"limestone":{ "wall": Color(0.80, 0.78, 0.70), "sky": Color(0.28, 0.36, 0.46), "edge": Color(0.86, 0.84, 0.76), "ground": Color(0.18, 0.20, 0.18) },
 	"cave":     { "wall": Color(0.24, 0.22, 0.26), "sky": Color(0.08, 0.07, 0.10), "edge": Color(0.36, 0.32, 0.40), "ground": Color(0.10, 0.08, 0.12) },
 	"ice":      { "wall": Color(0.68, 0.84, 0.94), "sky": Color(0.18, 0.28, 0.46), "edge": Color(0.80, 0.92, 1.00), "ground": Color(0.20, 0.26, 0.36) },
+	"wood gym": { "wall": Color(0.55, 0.41, 0.27), "sky": Color(0.30, 0.26, 0.24), "edge": Color(0.68, 0.52, 0.34), "ground": Color(0.18, 0.14, 0.10) },
+	"mountaineering": { "wall": Color(0.58, 0.60, 0.66), "sky": Color(0.42, 0.56, 0.74), "edge": Color(0.72, 0.76, 0.82), "ground": Color(0.24, 0.28, 0.32) },
+	"desert":   { "wall": Color(0.86, 0.68, 0.44), "sky": Color(0.94, 0.80, 0.56), "edge": Color(0.92, 0.76, 0.52), "ground": Color(0.44, 0.32, 0.18) },
+	"jungle":   { "wall": Color(0.34, 0.42, 0.30), "sky": Color(0.20, 0.34, 0.24), "edge": Color(0.46, 0.56, 0.40), "ground": Color(0.14, 0.20, 0.14) },
+	"deep water solo": { "wall": Color(0.58, 0.56, 0.56), "sky": Color(0.18, 0.42, 0.72), "edge": Color(0.70, 0.68, 0.68), "ground": Color(0.10, 0.26, 0.44) },
+	"big wall": { "wall": Color(0.48, 0.46, 0.44), "sky": Color(0.24, 0.30, 0.42), "edge": Color(0.64, 0.62, 0.60), "ground": Color(0.16, 0.18, 0.22) },
 }
 
 func _get_env_palette(env: String) -> Dictionary:

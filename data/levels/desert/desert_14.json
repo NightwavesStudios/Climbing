@@ -1,0 +1,222 @@
+{
+	"name": "Dune Traverse",
+	"grade": "V7",
+	"environment": "desert",
+	"discipline": "bouldering",
+	"weather": 7,
+	"weather_intensity": 0.65,
+	"holds": [
+		{
+			"type": "START",
+			"x": 0.0,
+			"y": 0.0
+		},
+		{
+			"type": "POCKET",
+			"x": 56.4,
+			"y": -29.42
+		},
+		{
+			"type": "FOOT",
+			"x": 14.4,
+			"y": -3.42
+		},
+		{
+			"type": "UNDERCLING",
+			"x": -75.2,
+			"y": -64.04,
+			"modifiers": [
+				{
+					"type": "slippery",
+					"pressure_mult": 2.64,
+					"slip_after": 1.36
+				}
+			]
+		},
+		{
+			"type": "CRIMP",
+			"x": 18.8,
+			"y": -103.85,
+			"modifiers": [
+				{
+					"type": "hot",
+					"base_heat": 2.05,
+					"ramp_per_second": 1.4,
+					"max_extra": 6.0
+				},
+				{
+					"type": "fragile",
+					"break_pressure": 53.0,
+					"grace_time": 0.29
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": -23.2,
+			"y": -77.85
+		},
+		{
+			"type": "CRIMP",
+			"x": -37.6,
+			"y": -133.27
+		},
+		{
+			"type": "SLOPER",
+			"x": 94.0,
+			"y": -167.88,
+			"modifiers": [
+				{
+					"type": "slippery",
+					"pressure_mult": 2.64,
+					"slip_after": 1.36
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 52.0,
+			"y": -141.88
+		},
+		{
+			"type": "POCKET",
+			"x": 0.0,
+			"y": -207.69,
+			"modifiers": [
+				{
+					"type": "hot",
+					"base_heat": 2.05,
+					"ramp_per_second": 1.4,
+					"max_extra": 6.0
+				}
+			]
+		},
+		{
+			"type": "UNDERCLING",
+			"x": 56.4,
+			"y": -237.12,
+			"modifiers": [
+				{
+					"type": "fragile",
+					"break_pressure": 53.0,
+					"grace_time": 0.29
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 14.4,
+			"y": -211.12
+		},
+		{
+			"type": "CRIMP",
+			"x": -75.2,
+			"y": -271.73,
+			"modifiers": [
+				{
+					"type": "slippery",
+					"pressure_mult": 2.64,
+					"slip_after": 1.36
+				}
+			]
+		},
+		{
+			"type": "CRIMP",
+			"x": 18.8,
+			"y": -311.54,
+			"modifiers": [
+				{
+					"type": "hot",
+					"base_heat": 2.05,
+					"ramp_per_second": 1.4,
+					"max_extra": 6.0
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": -23.2,
+			"y": -285.54
+		},
+		{
+			"type": "SLOPER",
+			"x": -37.6,
+			"y": -340.96
+		},
+		{
+			"type": "POCKET",
+			"x": 94.0,
+			"y": -375.58,
+			"modifiers": [
+				{
+					"type": "slippery",
+					"pressure_mult": 2.64,
+					"slip_after": 1.36
+				},
+				{
+					"type": "fragile",
+					"break_pressure": 53.0,
+					"grace_time": 0.29
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 52.0,
+			"y": -349.58
+		},
+		{
+			"type": "UNDERCLING",
+			"x": 0.0,
+			"y": -415.38,
+			"modifiers": [
+				{
+					"type": "hot",
+					"base_heat": 2.05,
+					"ramp_per_second": 1.4,
+					"max_extra": 6.0
+				}
+			]
+		}
+	],
+	"crashpads": [
+		{
+			"x": -253.0,
+			"y": 192.0
+		},
+		{
+			"x": 0.0,
+			"y": 192.0
+		},
+		{
+			"x": 253.0,
+			"y": 192.0
+		}
+	],
+	"wall_polygon": {
+		"enabled": true,
+		"ground_left_index": 3,
+		"ground_right_index": 2,
+		"top_edge_indices": [
+			0
+		],
+		"points": [
+			{
+				"x": -293.0,
+				"y": -600.0
+			},
+			{
+				"x": 239.0,
+				"y": -598.24
+			},
+			{
+				"x": 259.0,
+				"y": 214.0
+			},
+			{
+				"x": -259.0,
+				"y": 214.0
+			}
+		]
+	}
+}

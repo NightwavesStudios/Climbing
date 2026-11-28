@@ -4,7 +4,10 @@ extends Node
 ## to ENVIRONMENTS dict. Everything else (wall rendering, editor dropdown,
 ## hold sprites) picks it up automatically.
 
-enum EnvironmentType { GYM, GRANITE, SANDSTONE, BUILDING, ICE, DEEP_WATER_SOLO, MENU_SUNSET }
+enum EnvironmentType {
+	GYM, GRANITE, SANDSTONE, BUILDING, ICE, DEEP_WATER_SOLO, MENU_SUNSET,
+	WOOD_GYM, CAVE, MOUNTAINEERING, DESERT, JUNGLE, BIG_WALL,
+}
 
 var current_environment: EnvironmentType = EnvironmentType.GYM
 
@@ -66,6 +69,60 @@ const ENVIRONMENTS = {
 	"show_granite_texture": false,
 	"sprite_suffix": "Granite"
 },
+	# ── WOOD GYM — indoor training board ───────────────────────────────────────
+	EnvironmentType.WOOD_GYM: {
+		"name": "Wood Gym",
+		"wall_color": Color(0.55, 0.41, 0.27, 1.0),
+		"background_color": Color(0.30, 0.26, 0.24, 1.0),
+		"show_bolt_holes": true,
+		"show_granite_texture": false,
+		"sprite_suffix": "Gym"
+	},
+	# ── CAVE — enclosed, near-total darkness ───────────────────────────────────
+	EnvironmentType.CAVE: {
+		"name": "Cave",
+		"wall_color": Color(0.24, 0.22, 0.26, 1.0),
+		"background_color": Color(0.08, 0.07, 0.10, 1.0),
+		"show_bolt_holes": false,
+		"show_granite_texture": true,
+		"sprite_suffix": "Granite"
+	},
+	# ── MOUNTAINEERING — huge exposed alpine faces ─────────────────────────────
+	EnvironmentType.MOUNTAINEERING: {
+		"name": "Mountaineering",
+		"wall_color": Color(0.58, 0.60, 0.66, 1.0),
+		"background_color": Color(0.42, 0.56, 0.74, 1.0),
+		"show_bolt_holes": false,
+		"show_granite_texture": true,
+		"sprite_suffix": "Granite"
+	},
+	# ── DESERT — hot rock, blowing sand ────────────────────────────────────────
+	EnvironmentType.DESERT: {
+		"name": "Desert",
+		"wall_color": Color(0.80, 0.62, 0.40, 1.0),
+		"background_color": Color(0.90, 0.76, 0.52, 1.0),
+		"show_bolt_holes": false,
+		"show_granite_texture": false,
+		"sprite_suffix": "Sandstone"
+	},
+	# ── JUNGLE — damp, overgrown, low visibility ───────────────────────────────
+	EnvironmentType.JUNGLE: {
+		"name": "Jungle",
+		"wall_color": Color(0.34, 0.42, 0.30, 1.0),
+		"background_color": Color(0.20, 0.34, 0.24, 1.0),
+		"show_bolt_holes": false,
+		"show_granite_texture": true,
+		"sprite_suffix": "Granite"
+	},
+	# ── BIG WALL — the finale ──────────────────────────────────────────────────
+	EnvironmentType.BIG_WALL: {
+		"name": "Big Wall",
+		"wall_color": Color(0.48, 0.46, 0.44, 1.0),
+		"background_color": Color(0.24, 0.30, 0.42, 1.0),
+		"show_bolt_holes": false,
+		"show_granite_texture": true,
+		"sprite_suffix": "Granite"
+	},
 }
 
 func _ready() -> void:

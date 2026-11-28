@@ -43,57 +43,52 @@ func _ready() -> void:
 		map_container.resized.connect(_update_scroll_arrows)
 	call_deferred(&"_update_scroll_arrows")
 
+## Build one button per collection from data/collections.json.
+##
+## The scene ships a handful of hand-styled buttons; they are used as the visual
+## template (so the theme is preserved) and then hidden. This is what lets the
+## map grow to twelve collections without editing the scene file.
 func _find_and_map_buttons() -> void:
+	button_to_collection.clear()
 	var active_ids: Array = GameState.get_all_collection_ids()
 	print("=== COLLECTION SELECT: Active collection IDs: ", active_ids)
 
+	var template: Button = null
 	for child in map_container.get_children():
-		if not child is Button:
-			continue
-
-		# Never show buttons hidden in the editor
-		if not child.visible:
-			continue
-
-		var btn_lower := child.name.to_lower()
-		var matched_id := _match_collection_id(btn_lower, active_ids)
-
-		print("  Button '%s' (lower: '%s') → matched: '%s'" % [child.name, btn_lower, matched_id])
-
-		if matched_id != "":
-			button_to_collection[child] = matched_id
-			child.visible = true
-			if not child.pressed.is_connected(_on_button_pressed):
-				child.pressed.connect(_on_button_pressed.bind(child))
-		else:
+		if child is Button:
+			if template == null:
+				template = child
 			child.visible = false
+
+	if template == null:
+		push_error("collection_select: no button in the scene to use as a template")
+		return
+
+	for id in active_ids:
+		var button: Button = template.duplicate()
+		button.name = _collection_node_name(String(id))
+		button.text = String(GameState.get_collection_data(id).get("name", id))
+		button.visible = true
+		button.disabled = false
+		map_container.add_child(button)
+
+		button_to_collection[button] = id
+		if not button.pressed.is_connected(_on_button_pressed):
+			button.pressed.connect(_on_button_pressed.bind(button))
+
+	# Keep the authored buttons last so the row reads in collection order.
+	if template.get_parent() == map_container:
+		map_container.move_child(template, map_container.get_child_count() - 1)
 
 	print("  Total mapped buttons: ", button_to_collection.size())
 
 
-func _match_collection_id(btn_lower: String, all_ids: Array) -> String:
-	var sorted := all_ids.duplicate()
-	sorted.sort_custom(func(a, b): return a.length() > b.length())
-	for id in sorted:
-		if _button_matches(btn_lower, id):
-			return id
-	return ""
-
-
-func _button_matches(btn_lower: String, collection_id: String) -> bool:
-	var id_lower := collection_id.to_lower()
-	var id_nosep  := id_lower.replace("-", "").replace("_", "")
-	var btn_nosep := btn_lower.replace("-", "").replace("_", "")
-
-	# Exact match (with or without separators)
-	if id_nosep == btn_nosep:
-		return true
-
-	# Button name is contained in ID or vice versa (no separators)
-	if id_nosep in btn_nosep or btn_nosep in id_nosep:
-		return true
-
-	return false
+## "intro-gym" -> "IntroGym" (node names cannot contain '-' and must be unique).
+func _collection_node_name(id: String) -> String:
+	var result := ""
+	for part in id.replace("_", "-").split("-", false):
+		result += part.substr(0, 1).to_upper() + part.substr(1)
+	return result if result != "" else "Collection"
 
 
 func _update_collection_states() -> void:

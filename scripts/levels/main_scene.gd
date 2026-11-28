@@ -28,7 +28,6 @@ var weekly_timer: CanvasLayer = null
 var current_discipline: int = 0
 
 var level_complete_overlay: CanvasLayer = null
-var demo_finished_overlay: CanvasLayer = null
 
 const PROJECT_MODE_COMPLETE_SCENE := preload("res://scenes/menus/project_mode_complete.tscn")
 var _project_mode_complete_overlay: ProjectModeComplete = null
@@ -436,33 +435,6 @@ func _on_complete_climb_pressed() -> void:
 
 
 # =============================================================================
-#  PATH CHECK (dev helper)
-# =============================================================================
-
-func _check_paths() -> void:
-	var paths = [
-		"res://data/levels/tutorial/tutorial_01.json",
-		"res://scenes/props/crashpad.tscn",
-		"res://scenes/holds/start.tscn",
-		"res://scenes/holds/top_out.tscn",
-		"res://scenes/holds/jug.tscn",
-		"res://scenes/holds/crimp.tscn",
-		"res://scenes/holds/sloper.tscn",
-		"res://scenes/holds/pocket.tscn",
-		"res://scenes/holds/foothold.tscn",
-		"res://scenes/holds/window.tscn",
-		"res://scenes/holds/ledge.tscn",
-		"res://scripts/climbing/dynamic_wall.gd",
-		"res://scripts/climbing/hold_modifiers.gd",
-		"res://scripts/environment/weather_modifier.gd",
-		"res://scripts/player/rope_system.gd",
-		"res://scripts/levels/speed_timer.gd",
-		"res://data/levels/granite_crag/granite_crag_01.json",
-	]
-	for path in paths:
-		print("EXISTS ", path, ": ", FileAccess.file_exists(path) or ResourceLoader.exists(path))
-
-# =============================================================================
 #  READY
 # =============================================================================
 
@@ -503,9 +475,7 @@ func _ready():
 	instructions.process_mode = Node.PROCESS_MODE_DISABLED
 
 	_setup_level_complete_overlay()
-	_setup_demo_finished_overlay()
 	_setup_pause_menu()
-	_check_paths()
 
 	# Connect to the unified Transition autoload
 	var transition_manager := get_node_or_null("/root/Transition")
@@ -669,7 +639,6 @@ func _setup_level_complete_overlay() -> void:
 	level_complete_overlay.next_level_requested.connect(_on_next_level_requested)
 	level_complete_overlay.menu_requested.connect(_on_level_complete_menu_requested)
 	level_complete_overlay.restart_requested.connect(_on_level_complete_restart_requested)
-	level_complete_overlay.demo_finished.connect(_on_demo_finished)
 
 # =============================================================================
 #  LEVEL LOADING
@@ -1231,42 +1200,6 @@ func _on_level_complete_restart_requested() -> void:
 	if player and player.has_method("set_input_enabled"):
 		player.set_input_enabled(true)
 
-# =============================================================================
-#  DEMO FINISHED OVERLAY
-# =============================================================================
-
-func _setup_demo_finished_overlay() -> void:
-	# Only build the "Demo Complete" overlay in the demo build. In the
-	# full-game build the gym tutorial flows into granite / sandstone, so
-	# this overlay + the DEMO_COMPLETE achievement never fire.
-	if not GameState.IS_DEMO_MODE:
-		demo_finished_overlay = null
-		return
-
-	var scene := load("res://scenes/menus/demo_finished.tscn")
-	if not scene:
-		push_error("Could not load demo_finished.tscn")
-		return
-
-	demo_finished_overlay = scene.instantiate()
-	add_child(demo_finished_overlay)
-	demo_finished_overlay.menu_requested.connect(_on_level_complete_menu_requested)
-
-
-func _on_demo_finished() -> void:
-	"""Called when the level_completed overlay emits demo_finished (end of demo)."""
-	# Defensive guard: full-game builds shouldn't reach this, but if they
-	# somehow do (stale signal connection, etc.) just bail.
-	if not GameState.IS_DEMO_MODE:
-		return
-	print("=== DEMO FINISHED ===")
-
-	# ── Achievement: demo complete ───────────────────────────────────────
-	if get_node_or_null("/root/Achievements"):
-		Achievements.check_demo_complete()
-
-	if demo_finished_overlay:
-		demo_finished_overlay.show_overlay()
 
 # =============================================================================
 #  DISCIPLINE CLEANUP

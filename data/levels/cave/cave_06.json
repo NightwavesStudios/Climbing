@@ -1,0 +1,191 @@
+{
+	"name": "Echo Chamber",
+	"grade": "V7",
+	"environment": "cave",
+	"discipline": "bouldering",
+	"weather": 2,
+	"weather_intensity": 0.65,
+	"holds": [
+		{
+			"type": "START",
+			"x": 0.0,
+			"y": 0.0
+		},
+		{
+			"type": "JUG",
+			"x": 80.0,
+			"y": -29.29
+		},
+		{
+			"type": "FOOT",
+			"x": 38.0,
+			"y": -3.29
+		},
+		{
+			"type": "CRIMP",
+			"x": 32.0,
+			"y": -62.96
+		},
+		{
+			"type": "CRIMP",
+			"x": 144.0,
+			"y": -87.86,
+			"modifiers": [
+				{
+					"type": "fragile",
+					"break_pressure": 58.0,
+					"grace_time": 0.36
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 102.0,
+			"y": -61.86
+		},
+		{
+			"type": "SLOPER",
+			"x": 64.0,
+			"y": -117.14
+		},
+		{
+			"type": "POCKET",
+			"x": 112.0,
+			"y": -150.82,
+			"modifiers": [
+				{
+					"type": "falling",
+					"fall_delay": 2.64
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 70.0,
+			"y": -124.82
+		},
+		{
+			"type": "JUG",
+			"x": 0.0,
+			"y": -175.71
+		},
+		{
+			"type": "CRIMP",
+			"x": 80.0,
+			"y": -205.0,
+			"modifiers": [
+				{
+					"type": "fragile",
+					"break_pressure": 58.0,
+					"grace_time": 0.36
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 38.0,
+			"y": -179.0
+		},
+		{
+			"type": "CRIMP",
+			"x": 32.0,
+			"y": -238.68
+		},
+		{
+			"type": "SLOPER",
+			"x": 144.0,
+			"y": -263.57
+		},
+		{
+			"type": "FOOT",
+			"x": 102.0,
+			"y": -237.57
+		},
+		{
+			"type": "POCKET",
+			"x": 64.0,
+			"y": -292.86,
+			"modifiers": [
+				{
+					"type": "falling",
+					"fall_delay": 2.64
+				}
+			]
+		},
+		{
+			"type": "JUG",
+			"x": 112.0,
+			"y": -326.54,
+			"modifiers": [
+				{
+					"type": "fragile",
+					"break_pressure": 58.0,
+					"grace_time": 0.36
+				}
+			]
+		},
+		{
+			"type": "FOOT",
+			"x": 70.0,
+			"y": -300.54
+		},
+		{
+			"type": "CRIMP",
+			"x": 0.0,
+			"y": -351.43
+		},
+		{
+			"type": "CRIMP",
+			"x": 80.0,
+			"y": -380.71
+		},
+		{
+			"type": "FOOT",
+			"x": 38.0,
+			"y": -354.71
+		},
+		{
+			"type": "TOP",
+			"x": 80.0,
+			"y": -484.71
+		}
+	],
+	"crashpads": [
+		{
+			"x": -230.0,
+			"y": 192.0
+		},
+		{
+			"x": 0.0,
+			"y": 192.0
+		},
+		{
+			"x": 230.0,
+			"y": 192.0
+		}
+	],
+	"wall_polygon": {
+		"enabled": true,
+		"ground_left_index": 3,
+		"ground_right_index": 2,
+		"top_edge_indices": [],
+		"points": [
+			{
+				"x": -270.0,
+				"y": -560.0
+			},
+			{
+				"x": 216.0,
+				"y": -558.24
+			},
+			{
+				"x": 236.0,
+				"y": 214.0
+			},
+			{
+				"x": -236.0,
+				"y": 214.0
+			}
+		]
+	}
+}
