@@ -17,6 +17,15 @@ weather system. Shipping on Steam (App ID `4484650`).
   Without the extension the game runs normally with achievements and
   leaderboards disabled.
 
+  **One known edge case.** If your `.godot/` cache predates the extension (you
+  pulled `addons/godotsteam/` into an existing checkout), Godot's *first* editor
+  startup can crash with `signal 11` while registering the new GDExtension.
+  It is not this project's code: the crash reproduces with Steam auto-init
+  disabled and with the addon's `@tool` script removed, while the game itself
+  still starts normally from that same cache. Relaunch the editor and it is
+  gone; deleting `.godot/` also clears it. A fresh clone never hits this,
+  because its cache is built with the extension already present.
+
 ## Running
 
 ```bash
