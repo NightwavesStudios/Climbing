@@ -113,6 +113,7 @@ var current_environment: String = "gym"
 
 var grid_enabled: bool = true
 var grid_size: float = 32.0
+var grid_button: Button = null
 var undo_stack: Array = []
 
 # ── File persistence ──────────────────────────────────────────────────────────
@@ -495,15 +496,6 @@ func _build_top_bar():
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hbox.add_child(spacer)
 
-	var export_btn = _make_action_button("Export", C_TEXT, func(): _on_copy_json())
-	export_btn.tooltip_text = "Copy the level as JSON to the clipboard"
-	hbox.add_child(export_btn)
-	var import_btn = _make_action_button("Import", C_TEXT, func(): _on_paste_json())
-	import_btn.tooltip_text = "Load a level from JSON on the clipboard"
-	hbox.add_child(import_btn)
-
-	_bar_sep(hbox)
-
 	var test_btn = _make_action_button("Test", C_SUCCESS, func(): _on_preview())
 	test_btn.tooltip_text = "Playtest the current route"
 	hbox.add_child(test_btn)
@@ -566,8 +558,10 @@ func _build_palette():
 	]
 	for group in hold_groups:
 		var group_title: String = group[0]
-		var group_lbl = _label(group_title, 8, C_MUTED)
+		var group_lbl = _label(group_title, 9, C_MUTED)
 		group_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		group_lbl.custom_minimum_size.y = 20
+		group_lbl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		palette_list.add_child(group_lbl)
 		for type_key in (group[1] as Array):
 			var display: String = type_key.capitalize()
@@ -683,9 +677,11 @@ func _build_drawer():
 	row1.add_theme_constant_override("separation", 6)
 	ed_col.add_child(row1)
 
-	var grid_btn = _make_flat_button("Grid: ON", Vector2(80, 26))
-	grid_btn.pressed.connect(func(): _toggle_grid(grid_btn))
-	row1.add_child(grid_btn)
+	grid_button = _make_flat_button("Snap: ON", Vector2(80, 26))
+	grid_button.add_theme_color_override("font_color", C_ACCENT)
+	grid_button.tooltip_text = "Snap holds to the grid (G)"
+	grid_button.pressed.connect(func(): _set_grid(not grid_enabled))
+	row1.add_child(grid_button)
 
 	var wall_btn = _make_flat_button("Edit Wall", Vector2(80, 26))
 	wall_btn.pressed.connect(_on_toggle_wall_edit)
@@ -705,6 +701,22 @@ func _build_drawer():
 	save_as_btn.pressed.connect(_on_save_as)
 	row2.add_child(save_as_btn)
 
+	# JSON clipboard transfer lives here so the top bar stays to file + route
+	# actions and never wraps on a narrow window.
+	var row3 = HBoxContainer.new()
+	row3.add_theme_constant_override("separation", 6)
+	ed_col.add_child(row3)
+
+	var export_btn = _make_flat_button("Export", Vector2(80, 26))
+	export_btn.tooltip_text = "Copy the current route as JSON to the clipboard"
+	export_btn.pressed.connect(func(): _on_copy_json())
+	row3.add_child(export_btn)
+
+	var import_btn = _make_flat_button("Import", Vector2(80, 26))
+	import_btn.tooltip_text = "Load a route from JSON on the clipboard"
+	import_btn.pressed.connect(func(): _on_paste_json())
+	row3.add_child(import_btn)
+
 	_drawer_vsep(hbox)
 
 	var sc_col = _drawer_col(hbox, "SHORTCUTS")
@@ -714,6 +726,7 @@ func _build_drawer():
 		["Ctrl + Right",  "Hold properties"],
 		["Shift + Right", "Set spawn"],
 		["Ctrl + Z",      "Undo"],
+		["G",             "Toggle snapping"],
 		["W/A/S/D",       "Pan camera"],
 		["Scroll",        "Zoom"],
 	]:
@@ -762,7 +775,7 @@ func _highlight_palette_button(key: String, active: bool):
 func _make_palette_button(text: String, col: Color, tooltip: String = "") -> Button:
 	var btn = Button.new()
 	btn.text = text
-	btn.custom_minimum_size = Vector2(0, 40)
+	btn.custom_minimum_size = Vector2(0, 36)
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.add_theme_font_size_override("font_size", 12)
@@ -893,11 +906,11 @@ func _open_props_panel(hold: Node2D):
 
 	var margin = MarginContainer.new()
 	for s in ["margin_left","margin_right","margin_top","margin_bottom"]:
-		margin.add_theme_constant_override(s, 18 if "left" in s or "right" in s else 14)
+		margin.add_theme_constant_override(s, 16 if "left" in s or "right" in s else 12)
 	props_panel.add_child(margin)
 
 	var vbox = VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 12)
+	vbox.add_theme_constant_override("separation", 10)
 	margin.add_child(vbox)
 
 	var hdr = HBoxContainer.new()
@@ -1381,6 +1394,12 @@ func _input(event):
 	if event is InputEventKey and event.pressed:
 		if event.keycode == KEY_Z and (event.ctrl_pressed or event.meta_pressed):
 			if not is_testing: undo_last_action(); return
+		# Snapping is the single most-used toggle, so it gets a key. Ignore it
+		# while the route-name field has focus so typing never flips it.
+		if event.keycode == KEY_G and not is_testing \
+		and not (get_viewport().gui_get_focus_owner() is LineEdit):
+			_set_grid(not grid_enabled)
+			return
 		match event.keycode:
 			KEY_ESCAPE:
 				if is_testing: _stop_testing(); return
@@ -1677,7 +1696,7 @@ func _update_info_label():
 	elif selected_hold_type: placing = selected_hold_type
 
 	var disc_map = {"bouldering":"Boulder","roped":"Roped","speed":"Speed"}
-	var parts = [
+	var parts: Array = [
 		"%s  %s" % [disc_map.get(current_discipline, current_discipline), climb_grade],
 		"Env: %s" % current_environment.capitalize(),
 		"Holds: %d" % holds_container.get_child_count(),
@@ -1693,9 +1712,11 @@ func _update_info_label():
 	if is_instance_valid(custom_spawn_hold): parts.append("Custom spawn set")
 	if belayer_position != Vector2.ZERO: parts.append("Anchor set")
 	parts.append("Placing: " + placing)
+	parts.append("Snap: " + ("ON" if grid_enabled else "OFF"))
 	var mode_hint: String = "Click to place" if selected_hold_type != "" or placing_crashpad or placing_belayer else "Click a hold to move · Right-click to delete · Esc to select"
 	parts.append(mode_hint)
-	info_label.text = "   ·   ".join(parts)
+	var prefix := "* " if is_dirty else ""
+	info_label.text = prefix + "   ·   ".join(parts)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -1779,9 +1800,12 @@ func _toggle_drawer():
 	drawer_container.visible = not ui_panel_collapsed
 	fold_button.text = "Less ▲" if not ui_panel_collapsed else "More ▼"
 
-func _toggle_grid(btn: Button):
-	grid_enabled = !grid_enabled
-	btn.text = "Grid: ON" if grid_enabled else "Grid: OFF"
+func _set_grid(enabled: bool):
+	grid_enabled = enabled
+	if is_instance_valid(grid_button):
+		grid_button.text = "Snap: ON" if grid_enabled else "Snap: OFF"
+		grid_button.add_theme_color_override("font_color", C_ACCENT if grid_enabled else C_MUTED)
+	_notify("Snapping " + ("on — holds align to the grid" if grid_enabled else "off — holds place freely"))
 	queue_redraw()
 
 func _set_custom_spawn(hold: Node2D):

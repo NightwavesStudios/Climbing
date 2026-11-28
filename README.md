@@ -60,7 +60,7 @@ real defects — an unfinished collection is a warning, not an error.
 ```
 res://
 ├── data/
-│   ├── collections.json        # the 12 collections: order, environment, grades
+│   ├── collections.json        # collections: order, environment, grades, icon
 │   └── levels/<dir>/*.json     # level files, discovered by directory scan
 ├── scenes/                     # menus, main scene, editor, holds, props
 ├── scripts/
@@ -241,8 +241,11 @@ All four limb keys are rebindable in Settings.
 
 The engineering roadmap is complete; content authoring is not.
 
-- **Content is ~25% authored.** `collections.json` plans 166 levels across 12
-  collections; 42 exist. The validator prints the shortfall per collection.
+- **Content is hand-authored only.** The procedurally generated filler routes
+  were removed, so `collections.json` now lists the 6 collections that have
+  real routes (32 total). `tools/generate_content.py` still exists but its
+  output is no longer in the tree — routes are meant to be built in the editor
+  from here, and adding a collection back is a JSON edit plus level files.
 - **Mountaineering / Big Wall discipline is undecided** — they are authored as
   bouldering routes for now; whether they become a long-form roped discipline is
   an open design decision.

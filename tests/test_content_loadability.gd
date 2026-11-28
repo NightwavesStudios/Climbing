@@ -69,9 +69,21 @@ func test_every_level_loads_and_resolves() -> void:
 	for env_type in env_config.get_all_environment_types():
 		environment_keys[String(env_config.get_environment_name(env_type)).to_lower()] = true
 
+	# The catalogue is the expectation. Hardcoding the count here would just
+	# fail every time content is added or trimmed back.
+	var declared_count := 0
+	var declared_levels := 0
+	var catalogue := FileAccess.open("res://data/collections.json", FileAccess.READ)
+	if catalogue:
+		var parsed: Variant = JSON.parse_string(catalogue.get_as_text())
+		if parsed is Dictionary:
+			for entry in (parsed as Dictionary).get("collections", []):
+				declared_count += 1
+				declared_levels += int((entry as Dictionary).get("target_levels", 0))
+
 	var collection_ids: Array = game_state.get_all_collection_ids()
-	_check(collection_ids.size() == 12,
-		"12 collections registered (got %d)" % collection_ids.size())
+	_check(declared_count > 0 and collection_ids.size() == declared_count,
+		"%d collections registered (got %d)" % [declared_count, collection_ids.size()])
 
 	var total_levels := 0
 	for collection_id in collection_ids:
@@ -123,6 +135,7 @@ func test_every_level_loads_and_resolves() -> void:
 			"" if problems.is_empty() else " — " + ", ".join(problems.slice(0, 3))
 		])
 
-	_check(total_levels == 166, "166 routes resolved (got %d)" % total_levels)
+	_check(total_levels == declared_levels,
+		"%d routes resolved (got %d)" % [declared_levels, total_levels])
 
 	_finish()
