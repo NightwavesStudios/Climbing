@@ -114,7 +114,7 @@ size_flags_horizontal = 4
 theme_override_colors/font_color = Color(0.95, 0.95, 0.98, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.3)
 theme_override_constants/outline_size = 1
-theme_override_font_sizes/font_size = 18
+theme_type_variation = &"SubheadingLabel"
 text = "Demo Notice"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -124,7 +124,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_colors/font_color = Color(0.85, 0.85, 0.9, 1)
-theme_override_font_sizes/font_size = 14
+theme_type_variation = &"CaptionLabel"
 text = "This demo represents the current state of the game. I'll be actively updating it based on player feedback over the coming weeks, so expect balance changes, bug fixes, and quality-of-life improvements."
 horizontal_alignment = 1
 autowrap_mode = 1
@@ -133,7 +133,7 @@ autowrap_mode = 1
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 8
-theme_override_font_sizes/font_size = 14
+theme_type_variation = &"CaptionLabel"
 text = "Got it"
 
 [node name="QuitConfirmation" parent="." instance=ExtResource("7_4endb")]

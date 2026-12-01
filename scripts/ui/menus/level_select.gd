@@ -26,6 +26,20 @@ const HOLD_SCENE_MAP = {
 
 const CRASHPAD_SCENE = "res://scenes/props/crashpad.tscn"
 
+## Route previews render into a fixed-size SubViewport. It only has to cover
+## ~560 px on screen, so a 640x427 target stays sharp at half the pixels of the
+## old 900x600 target.
+const PREVIEW_VP_SIZE := Vector2i(640, 427)
+
+## Weather is the only animated part of a preview; repainting at 30 Hz instead
+## of every frame halves the menu's render cost with no visible difference.
+const PREVIEW_UPDATE_HZ := 30.0
+
+## level_path -> { "mtime": int, "data": Dictionary }
+## Flipping back to a route should not re-read and re-parse its file; the mtime
+## check keeps the cache honest when a route is edited.
+static var _json_cache: Dictionary = {}
+
 func _get_env_palette(env: String) -> Dictionary:
 	return EnvironmentPalette.get_palette(env)
 
@@ -64,13 +78,19 @@ func _populate_levels() -> void:
 func _load_json(level_path: String) -> Dictionary:
 	if not FileAccess.file_exists(level_path):
 		return {}
+	var mtime := FileAccess.get_modified_time(level_path)
+	var cached = _json_cache.get(level_path)
+	if cached is Dictionary and int(cached.get("mtime", -1)) == mtime:
+		return cached.get("data", {})
 	var file := FileAccess.open(level_path, FileAccess.READ)
 	if not file:
 		return {}
 	var json := JSON.new()
 	if json.parse(file.get_as_text()) != OK:
 		return {}
-	return json.data
+	var data: Dictionary = json.data if json.data is Dictionary else {}
+	_json_cache[level_path] = { "mtime": mtime, "data": data }
+	return data
 
 func _show_page(index: int) -> void:
 	if _levels.is_empty():
@@ -156,14 +176,14 @@ func _show_page(index: int) -> void:
 
 	var grade_lbl := Label.new()
 	grade_lbl.text = grade if meta.unlocked else "?"
-	grade_lbl.add_theme_font_size_override("font_size", 52)
+	grade_lbl.add_theme_font_size_override("font_size", 40)
 	grade_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grade_lbl.add_theme_color_override("font_color", Color.WHITE)
 	header_hbox.add_child(grade_lbl)
 
 	var num_lbl := Label.new()
 	num_lbl.text = "#%02d" % (index + 1)
-	num_lbl.add_theme_font_size_override("font_size", 12)
+	num_lbl.add_theme_font_size_override("font_size", 11)
 	num_lbl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	num_lbl.add_theme_color_override("font_color", Color(1, 1, 1, 0.40))
 	header_hbox.add_child(num_lbl)
@@ -311,7 +331,7 @@ func _add_tag(parent: HBoxContainer, text: String, bg: Color) -> void:
 	m.add_theme_constant_override("margin_bottom", 3)
 	var lbl := Label.new()
 	lbl.text = text
-	lbl.add_theme_font_size_override("font_size", 10)
+	lbl.add_theme_font_size_override("font_size", 11)
 	lbl.add_theme_color_override("font_color", Color(1, 1, 1, 0.75))
 	m.add_child(lbl)
 	var panel := PanelContainer.new()
@@ -330,11 +350,11 @@ func _add_stat(parent: VBoxContainer, label_text: String, value_text: String, va
 	row.add_theme_constant_override("separation", 2)
 	var lbl := Label.new()
 	lbl.text = label_text
-	lbl.add_theme_font_size_override("font_size", 9)
+	lbl.add_theme_font_size_override("font_size", 11)
 	lbl.add_theme_color_override("font_color", Color(1, 1, 1, 0.28))
 	var val := Label.new()
 	val.text = value_text
-	val.add_theme_font_size_override("font_size", 13)
+	val.add_theme_font_size_override("font_size", 14)
 	val.add_theme_color_override("font_color", value_color)
 	val.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(lbl)
@@ -455,22 +475,19 @@ func _build_route_diagram(
 	bmax += Vector2(pad_world, pad_world)
 	var world_size := bmax - bmin
 
-	const VP_W := 900
-	const VP_H := 600
-
 	var svc := SubViewportContainer.new()
 	svc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	svc.size_flags_vertical   = Control.SIZE_EXPAND_FILL
 	svc.stretch = true
 
 	var svp := SubViewport.new()
-	svp.size = Vector2i(VP_W, VP_H)
+	svp.size = PREVIEW_VP_SIZE
 	svp.transparent_bg = false
 	svp.render_target_update_mode = SubViewport.UPDATE_ONCE  # static preview — no need for 60fps re-render
 	svc.add_child(svp)
 
-	var zoom_x := float(VP_W) / world_size.x
-	var zoom_y := float(VP_H) / world_size.y
+	var zoom_x := float(PREVIEW_VP_SIZE.x) / world_size.x
+	var zoom_y := float(PREVIEW_VP_SIZE.y) / world_size.y
 	var zoom   = min(zoom_x, zoom_y) * 0.95
 	var cam := Camera2D.new()
 	cam.position = (bmin + bmax) * 0.5
@@ -576,9 +593,10 @@ func _build_route_diagram(
 					pad.rotation = cp.get("rotation")
 				svp.add_child(pad)
 
-	# Weather animates — keep viewport live. Static levels freeze after settling.
+	# Weather animates; everything else in a preview is static. Drive the
+	# animated case from a low-rate timer instead of re-rendering every frame.
 	if weather_int > 0:
-		svp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		_start_weather_preview(svp)
 	else:
 		_defer_freeze_viewport(svp)
 
@@ -589,6 +607,21 @@ func _build_route_diagram(
 	wrapper.add_child(svc)
 
 	return wrapper
+
+## Keep a weather preview alive at a fixed, low rate. The Timer is parented to
+## the viewport, so it dies with the page and can never tick a freed target.
+func _start_weather_preview(svp: SubViewport) -> void:
+	svp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var timer := Timer.new()
+	timer.name = "PreviewRefresh"
+	timer.wait_time = 1.0 / PREVIEW_UPDATE_HZ
+	timer.autostart = true
+	timer.timeout.connect(func() -> void:
+		if is_instance_valid(svp):
+			svp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	)
+	svp.add_child(timer)
+
 
 func _defer_freeze_viewport(svp: SubViewport) -> void:
 	await get_tree().process_frame

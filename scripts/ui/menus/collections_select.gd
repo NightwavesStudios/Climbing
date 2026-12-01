@@ -15,7 +15,7 @@ extends Control
 ## Every card shares these metrics so the row reads as one set.
 const CARD_SIZE := Vector2(158, 200)
 const CARD_ICON_WIDTH := 92
-const CARD_FONT_SIZE := 19
+const CARD_FONT_SIZE := 18
 const SCROLL_STEP := 340.0
 const LOCKED_TINT := Color(0.42, 0.42, 0.48, 1.0)
 
@@ -60,6 +60,8 @@ func _build_cards() -> void:
 		card.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		card.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		card.add_theme_font_size_override("font_size", CARD_FONT_SIZE)
+		# Long names ("Deep Water Solo") wrap inside the card instead of clipping.
+		card.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 		var icon := _load_texture(String(data.get("icon", "")))
 		if icon:
@@ -96,6 +98,8 @@ func _refresh_states() -> void:
 func _set_badge(card: Button, texture: Texture2D) -> void:
 	var existing := card.get_node_or_null("Badge")
 	if existing:
+		# Detach first so the replacement can keep the same node name.
+		card.remove_child(existing)
 		existing.queue_free()
 	if texture == null:
 		return

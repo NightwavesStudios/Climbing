@@ -75,6 +75,15 @@ res://
 └── tools/                      # content validator
 ```
 
+### UI style
+
+`assets/themes/ui_theme.tres` is the single source of truth for the interface.
+It defines every widget style and a fixed type scale, exposed as theme type
+variations: `DisplayLabel` 40, `TitleLabel` 28, `HeadingLabel` 22,
+`SubheadingLabel` 18, `Label` 16, `CaptionLabel` 14, `MicroLabel` 11. Screens
+set `theme_type_variation` instead of hard-coded font sizes and colours, so the
+whole UI stays consistent when the scale changes.
+
 ## Autoloads
 
 | Name | Script | Purpose |

@@ -30,32 +30,39 @@ func _setup_ui() -> void:
 
 	var viewport_size := get_viewport().get_visible_rect().size
 
+	# Same widget as SpeedTimer: these two never appear together, so they should
+	# read as one timer rather than two different clocks.
 	background_panel = PanelContainer.new()
-	background_panel.position = Vector2((viewport_size.x - 180) / 2, 20)
-	background_panel.custom_minimum_size = Vector2(180, 60)
+	background_panel.position = Vector2((viewport_size.x - 200) / 2, 20)
+	background_panel.custom_minimum_size = Vector2(200, 80)
 	add_child(background_panel)
 
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0, 0, 0, 0.65)
-	style.corner_radius_top_left = 8
-	style.corner_radius_top_right = 8
-	style.corner_radius_bottom_left = 8
-	style.corner_radius_bottom_right = 8
+	style.bg_color = Color(0.055, 0.055, 0.075, 0.82)
+	style.border_width_left = 1
+	style.border_width_top = 1
+	style.border_width_right = 1
+	style.border_width_bottom = 1
+	style.border_color = Color(1, 1, 1, 0.10)
+	style.corner_radius_top_left = 12
+	style.corner_radius_top_right = 12
+	style.corner_radius_bottom_left = 12
+	style.corner_radius_bottom_right = 12
 	background_panel.add_theme_stylebox_override("panel", style)
 
 	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 16)
-	margin.add_theme_constant_override("margin_right", 16)
-	margin.add_theme_constant_override("margin_top", 10)
-	margin.add_theme_constant_override("margin_bottom", 10)
+	margin.add_theme_constant_override("margin_left", 20)
+	margin.add_theme_constant_override("margin_right", 20)
+	margin.add_theme_constant_override("margin_top", 15)
+	margin.add_theme_constant_override("margin_bottom", 15)
 	background_panel.add_child(margin)
 
 	timer_label = Label.new()
 	timer_label.text = _format_time(0.0)
 	timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	timer_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	timer_label.add_theme_font_size_override("font_size", 36)
-	timer_label.add_theme_color_override("font_color", Color(1.0, 1.0, 0.8))
+	timer_label.add_theme_font_size_override("font_size", 40)
+	timer_label.add_theme_color_override("font_color", Color.WHITE)
 	margin.add_child(timer_label)
 
 	_update_display()

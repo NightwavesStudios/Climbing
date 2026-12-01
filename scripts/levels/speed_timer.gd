@@ -52,12 +52,19 @@ func setup_ui():
 	background_panel.custom_minimum_size = Vector2(200, 80)
 	add_child(background_panel)
 
+	# Same card treatment as the rest of the UI: dark panel, hairline border,
+	# rounded corners.
 	var style = StyleBoxFlat.new()
-	style.bg_color = Color(0, 0, 0, 0.7)
-	style.corner_radius_top_left    = 8
-	style.corner_radius_top_right   = 8
-	style.corner_radius_bottom_left = 8
-	style.corner_radius_bottom_right = 8
+	style.bg_color = Color(0.055, 0.055, 0.075, 0.82)
+	style.border_width_left = 1
+	style.border_width_top = 1
+	style.border_width_right = 1
+	style.border_width_bottom = 1
+	style.border_color = Color(1, 1, 1, 0.10)
+	style.corner_radius_top_left    = 12
+	style.corner_radius_top_right   = 12
+	style.corner_radius_bottom_left = 12
+	style.corner_radius_bottom_right = 12
 	background_panel.add_theme_stylebox_override("panel", style)
 
 	var margin = MarginContainer.new()
@@ -71,7 +78,7 @@ func setup_ui():
 	timer_label.text = format_time(time_limit)
 	timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	timer_label.vertical_alignment   = VERTICAL_ALIGNMENT_CENTER
-	timer_label.add_theme_font_size_override("font_size", 48)
+	timer_label.add_theme_font_size_override("font_size", 40)
 	timer_label.add_theme_color_override("font_color", Color.WHITE)
 	margin.add_child(timer_label)
 

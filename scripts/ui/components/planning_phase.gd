@@ -17,6 +17,9 @@ signal continue_pressed
 var _camera: Camera2D = null
 var _active: bool = false
 var _hovered_hold: Node = null
+## Group snapshot taken on enter(): the route does not change while planning,
+## so the per-frame hover pass must not rebuild the group array every frame.
+var _holds: Array[Node] = []
 
 ## Camera pan speed (px/s at zoom = 1.0; scaled by 1/zoom so zoomed-in pans are finer).
 ## Kept low so the camera doesn't feel twitchy when nudging across the route.
@@ -66,6 +69,7 @@ func enter(camera: Camera2D, overview_pos: Vector2, overview_zoom: Vector2) -> v
 	_active = true
 	visible = true
 	set_process(true)
+	_holds = get_tree().get_nodes_in_group("holds")
 	_hovered_hold = null
 	tooltip.visible = false
 	if _camera:
@@ -77,6 +81,7 @@ func exit() -> void:
 	_active = false
 	visible = false
 	set_process(false)
+	_holds.clear()
 	_hovered_hold = null
 	tooltip.visible = false
 
@@ -133,7 +138,7 @@ func _update_hover() -> void:
 	var mouse_screen := get_viewport().get_mouse_position()
 	var nearest: Node = null
 	var nearest_dist := HOVER_SCREEN_RADIUS
-	for hold in get_tree().get_nodes_in_group("holds"):
+	for hold in _holds:
 		if not is_instance_valid(hold):
 			continue
 		var hold_screen: Vector2 = canvas * hold.global_position

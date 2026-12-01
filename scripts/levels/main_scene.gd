@@ -1263,7 +1263,7 @@ func show_message(text: String, color: Color = Color.WHITE):
 	var label = Label.new()
 	label.text = text
 	label.position = Vector2(get_viewport().size.x / 2 - 100, 200)
-	label.add_theme_font_size_override("font_size", 48)
+	label.add_theme_font_size_override("font_size", 40)
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	label.add_theme_constant_override("outline_size", 5)

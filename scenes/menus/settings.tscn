@@ -12,6 +12,20 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_del6v")
 
+[node name="Panel" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -194.0
+offset_top = -224.0
+offset_right = 194.0
+offset_bottom = 224.0
+grow_horizontal = 2
+grow_vertical = 2
+
 [node name="MarginContainer" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 8
@@ -32,12 +46,12 @@ theme_override_constants/margin_bottom = 24
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
 
 [node name="AudioHeader" type="Label" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
 theme_override_constants/outline_size = 1
-theme_override_font_sizes/font_size = 20
+theme_type_variation = &"SubheadingLabel"
 text = "Audio"
 
 [node name="Volume" type="HSlider" parent="MarginContainer/VBoxContainer"]
@@ -51,7 +65,7 @@ layout_mode = 2
 [node name="DisplayHeader" type="Label" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
 theme_override_constants/outline_size = 1
-theme_override_font_sizes/font_size = 20
+theme_type_variation = &"SubheadingLabel"
 text = "Display"
 
 [node name="WindowMode" type="OptionButton" parent="MarginContainer/VBoxContainer"]
@@ -71,7 +85,7 @@ layout_mode = 2
 [node name="VSyncLabel" type="Label" parent="MarginContainer/VBoxContainer/VSyncRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 14
+theme_type_variation = &"CaptionLabel"
 text = "Vertical Sync"
 vertical_alignment = 1
 
@@ -84,7 +98,7 @@ layout_mode = 2
 [node name="FPSCapLabel" type="Label" parent="MarginContainer/VBoxContainer/FPSCapRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 14
+theme_type_variation = &"CaptionLabel"
 text = "Frame Rate Cap"
 vertical_alignment = 1
 
@@ -111,7 +125,7 @@ layout_mode = 2
 [node name="ControlsHeader" type="Label" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
 theme_override_constants/outline_size = 1
-theme_override_font_sizes/font_size = 20
+theme_type_variation = &"SubheadingLabel"
 text = "Controls"
 
 [node name="KeybindsContainer" type="VBoxContainer" parent="MarginContainer/VBoxContainer"]
@@ -123,7 +137,7 @@ layout_mode = 2
 [node name="DataHeader" type="Label" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
 theme_override_constants/outline_size = 1
-theme_override_font_sizes/font_size = 20
+theme_type_variation = &"SubheadingLabel"
 text = "Data"
 
 [node name="ResetData" type="Button" parent="MarginContainer/VBoxContainer"]

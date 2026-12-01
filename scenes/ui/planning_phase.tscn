@@ -42,14 +42,13 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -60.0
-offset_top = -44.0
-offset_right = 60.0
-offset_bottom = -20.0
+offset_left = -70.0
+offset_top = -56.0
+offset_right = 70.0
+offset_bottom = -16.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_type_variation = &"ContinueButton"
-theme_override_font_sizes/font_size = 16
 text = "Continue"
 script = ExtResource("2_btn")
 
@@ -70,7 +69,7 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_hint")
 [node name="HintLabel" type="Label" parent="HintContainer"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 0.92)
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"CaptionLabel"
 text = "WASD / Arrows to move the camera   ·   Scroll to zoom   ·   Hover a hold for details"
 horizontal_alignment = 1
 vertical_alignment = 1

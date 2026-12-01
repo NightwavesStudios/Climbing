@@ -14,7 +14,7 @@ offset_top = 640.0
 offset_right = 740.0
 offset_bottom = 680.0
 text = "Mark Complete"
-theme_override_font_sizes/font_size = 20
+theme_type_variation = &"SubheadingLabel"
 script = ExtResource("2_yqcth")
 
 [connection signal="pressed" from="CompleteButton" to="." method="_on_complete_button_pressed"]

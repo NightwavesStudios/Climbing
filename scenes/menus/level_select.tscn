@@ -12,62 +12,28 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_xqyeo")
 
-[node name="BtnPrev" type="Button" parent="."]
-layout_mode = 1
-anchors_preset = 4
-anchor_top = 0.5
-anchor_bottom = 0.5
-offset_left = 59.999992
-offset_top = 3.9999695
-offset_right = 110.0
-offset_bottom = 34.99997
-grow_vertical = 2
-rotation = 3.1408362
-text = ">"
-script = ExtResource("2_pymjq")
-
-[node name="BtnNext" type="Button" parent="."]
-layout_mode = 1
-anchors_preset = 6
-anchor_left = 1.0
-anchor_top = 0.5
-anchor_right = 1.0
-anchor_bottom = 0.5
-offset_left = -148.0
-offset_top = 8.0
-offset_right = -98.0
-offset_bottom = 39.0
-grow_horizontal = 0
-grow_vertical = 2
-text = ">"
-script = ExtResource("2_pymjq")
-
-[node name="PageLabel" type="Label" parent="."]
+[node name="BtnBack" type="Button" parent="."]
 layout_mode = 0
-offset_left = 1115.0
-offset_top = 658.0
-offset_right = 1136.0
-offset_bottom = 681.0
+offset_left = 25.0
+offset_top = 20.0
+offset_right = 113.0
+offset_bottom = 60.0
+text = "Back"
+script = ExtResource("2_pymjq")
 
 [node name="CollectionTitle" type="Label" parent="."]
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -20.0
-offset_top = 19.0
-offset_right = 20.0
-offset_bottom = 42.0
+offset_left = -260.0
+offset_top = 22.0
+offset_right = 260.0
+offset_bottom = 56.0
 grow_horizontal = 2
-
-[node name="BtnBack" type="Button" parent="."]
-layout_mode = 0
-offset_left = 25.0
-offset_top = 20.0
-offset_right = 85.0
-offset_bottom = 60.0
-text = "Back"
-script = ExtResource("2_pymjq")
+theme_type_variation = &"TitleLabel"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="PageContainer" type="PanelContainer" parent="."]
 layout_mode = 1
@@ -81,9 +47,52 @@ offset_bottom = -66.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="CenterContainer" type="CenterContainer" parent="."]
-layout_mode = 0
-offset_right = 40.0
-offset_bottom = 40.0
+[node name="BtnPrev" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 40.0
+offset_top = -28.0
+offset_right = 94.0
+offset_bottom = 28.0
+grow_vertical = 2
+theme_type_variation = &"TitleLabel"
+text = "<"
+script = ExtResource("2_pymjq")
+
+[node name="BtnNext" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -116.0
+offset_top = -28.0
+offset_right = -62.0
+offset_bottom = 28.0
+grow_horizontal = 0
+grow_vertical = 2
+theme_type_variation = &"TitleLabel"
+text = ">"
+script = ExtResource("2_pymjq")
+
+[node name="PageLabel" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -262.0
+offset_top = -56.0
+offset_right = -178.0
+offset_bottom = -34.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_type_variation = &"CaptionLabel"
+horizontal_alignment = 2
+vertical_alignment = 1
 
 [connection signal="pressed" from="BtnBack" to="." method="_on_back_pressed"]

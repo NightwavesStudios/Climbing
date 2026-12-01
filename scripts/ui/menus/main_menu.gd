@@ -30,8 +30,20 @@ func _ready() -> void:
 	# Show demo notice popup only once
 	_show_demo_notice_if_needed()
 
+	# One column, one width: the menu reads as a set instead of five ragged
+	# buttons. Deferred so every button has laid out at its natural width.
+	call_deferred(&"_equalize_button_widths")
+
 	# Auto-focus the first button so controller D-pad navigation starts immediately
 	call_deferred(&"_focus_first_button")
+
+
+func _equalize_button_widths() -> void:
+	var visible_buttons: Array[Button] = []
+	for child in buttons.get_children():
+		if child is Button and child.visible:
+			visible_buttons.append(child)
+	UniversalButton.equalize_widths(visible_buttons)
 
 func _focus_first_button() -> void:
 	var btns := buttons.get_children()

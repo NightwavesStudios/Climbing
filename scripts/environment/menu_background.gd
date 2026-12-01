@@ -44,10 +44,9 @@ var _cloud_time:   float = 0.0
 var _clouds:       Array[Dictionary] = []
 var _scenery_seed: int = 0
 
-# Redraw every frame so clouds, sun, and stars animate smoothly.
-# Menu idle overhead is negligible with modern GPUs.
-var _frame_counter: int = 0
-const REDRAW_INTERVAL := 1
+# Reused for cloud respawns instead of allocating a RandomNumberGenerator
+# every frame in _update_clouds().
+var _cloud_rng := RandomNumberGenerator.new()
 
 # Parallax
 var _parallax_offset: Vector2 = Vector2.ZERO
@@ -60,10 +59,9 @@ func _ready() -> void:
 	z_index = -100
 	_scenery_seed = randi()
 	_clouds.clear()
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
+	_cloud_rng.randomize()
 	for _i in CLOUD_COUNT:
-		_clouds.append(_make_cloud(rng, true))
+		_clouds.append(_make_cloud(_cloud_rng, true))
 
 func _process(delta: float) -> void:
 	_cycle_t = fmod(_cycle_t + delta / cycle_duration, 1.0)
@@ -73,9 +71,7 @@ func _process(delta: float) -> void:
 	_update_clouds(delta)
 
 	# Redraw every frame — smooth cloud/sun/star animation.
-	_frame_counter = (_frame_counter + 1) % REDRAW_INTERVAL
-	if _frame_counter == 0:
-		queue_redraw()
+	queue_redraw()
 
 	# Mouse parallax — update every frame for smooth response
 	var vp   := get_viewport_rect().size
@@ -238,8 +234,7 @@ func _make_cloud(rng: RandomNumberGenerator, spread: bool) -> Dictionary:
 	}
 
 func _update_clouds(delta: float) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(_cloud_time * 80.0) ^ 0xDEADBEEF
+	_cloud_rng.seed = int(_cloud_time * 80.0) ^ 0xDEADBEEF
 	for i in _clouds.size():
 		var c = _clouds[i]
 		# Horizontal drift
@@ -247,7 +242,7 @@ func _update_clouds(delta: float) -> void:
 		# Gentle vertical bob — each cloud on its own phase
 		c["y"] += sin(_cloud_time * (0.6 + float(c["layer"]) * 0.3) + c["phase"]) * delta * 3.5 * (1.0 + float(c["layer"]) * 0.4)
 		if c["x"] + c["sx"] < -200.0:
-			_clouds[i] = _make_cloud(rng, false)
+			_clouds[i] = _make_cloud(_cloud_rng, false)
 		else:
 			_clouds[i] = c
 

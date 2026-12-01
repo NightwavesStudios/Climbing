@@ -39,7 +39,7 @@ theme_override_constants/separation = 10
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_colors/font_color = Color(0.95, 0.95, 0.98, 1)
-theme_override_font_sizes/font_size = 22
+theme_type_variation = &"HeadingLabel"
 text = "Thanks for playing!"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -50,28 +50,24 @@ layout_mode = 2
 [node name="WishlistButton" type="Button" parent="Box/VBox"]
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_font_sizes/font_size = 15
 text = "Wishlist on Steam"
 script = ExtResource("2_tcrnp")
 
 [node name="DiscordButton" type="Button" parent="Box/VBox"]
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_font_sizes/font_size = 15
 text = "Join our Discord"
 script = ExtResource("2_tcrnp")
 
 [node name="ExitButton" type="Button" parent="Box/VBox"]
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_font_sizes/font_size = 15
 text = "Exit Game"
 script = ExtResource("2_tcrnp")
 
 [node name="CancelButton" type="Button" parent="Box/VBox"]
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_font_sizes/font_size = 15
 text = "Cancel"
 script = ExtResource("2_tcrnp")
 

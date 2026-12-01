@@ -33,7 +33,7 @@ alignment = 1
 [node name="TitleLabel" type="Label" parent="Menu"]
 layout_mode = 2
 theme_override_constants/outline_size = 1
-theme_override_font_sizes/font_size = 24
+theme_type_variation = &"TitleLabel"
 text = "Paused"
 horizontal_alignment = 1
 
@@ -42,26 +42,26 @@ custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
 
 [node name="Resume" type="Button" parent="Menu"]
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 26
+theme_type_variation = &"HeadingLabel"
 text = "Resume"
 script = ExtResource("2_7unhi")
 
 [node name="Settings" type="Button" parent="Menu"]
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 26
+theme_type_variation = &"HeadingLabel"
 text = "Settings"
 script = ExtResource("2_7unhi")
 
 [node name="MainMenu" type="Button" parent="Menu"]
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 26
+theme_type_variation = &"HeadingLabel"
 text = "Main Menu"
 script = ExtResource("2_7unhi")
 

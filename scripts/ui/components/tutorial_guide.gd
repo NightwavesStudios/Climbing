@@ -48,18 +48,18 @@ func _build_ui() -> void:
 	_panel.size = Vector2(880, 156)
 
 	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.06, 0.06, 0.08, 0.95)
+	panel_style.bg_color = Color(0.055, 0.055, 0.075, 0.95)
 	panel_style.border_width_left = 1
 	panel_style.border_width_right = 1
 	panel_style.border_width_top = 1
 	panel_style.border_width_bottom = 1
-	panel_style.border_color = Color(1, 1, 1, 0.1)
+	panel_style.border_color = Color(1, 1, 1, 0.09)
 	panel_style.corner_radius_top_left = 14
 	panel_style.corner_radius_top_right = 14
 	panel_style.corner_radius_bottom_left = 14
 	panel_style.corner_radius_bottom_right = 14
-	panel_style.shadow_color = Color(0, 0, 0, 0.4)
-	panel_style.shadow_size = 10
+	panel_style.shadow_color = Color(0, 0, 0, 0.35)
+	panel_style.shadow_size = 8
 	_panel.add_theme_stylebox_override("panel", panel_style)
 	add_child(_panel)
 
@@ -69,7 +69,7 @@ func _build_ui() -> void:
 	_title_label.size = Vector2(832, 28)
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_title_label.add_theme_font_size_override("font_size", 17)
+	_title_label.add_theme_font_size_override("font_size", 18)
 	_title_label.add_theme_color_override("font_color", Color(0.95, 0.75, 0.3))
 	_title_label.text = "TUTORIAL"
 	_panel.add_child(_title_label)
@@ -90,7 +90,7 @@ func _build_ui() -> void:
 	_label.bbcode_enabled = true
 	_label.scroll_active = false
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_label.add_theme_font_size_override("font_size", 17)
+	_label.add_theme_font_size_override("font_size", 16)
 	_label.add_theme_color_override("default_color", Color(0.92, 0.92, 0.96))
 	_label.add_theme_constant_override("line_spacing", 6)
 	body_container.add_child(_label)
