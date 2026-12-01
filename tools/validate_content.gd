@@ -1,5 +1,5 @@
 extends SceneTree
-## Content validator — the guard rail for a 12-collection, ~166-level game.
+## Content validator — the guard rail for the collection catalogue.
 ##
 ## Run headless:
 ##   godot --headless --script res://tools/validate_content.gd

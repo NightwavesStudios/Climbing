@@ -110,15 +110,16 @@ it uses, and its unlock requirement:
 
 ```json
 {
-  "id": "sandstone",
-  "name": "Sandstone",
-  "order": 3,
-  "environment": "sandstone",
-  "level_dir": "sandstone",
-  "target_levels": 20,
-  "grade_range": { "v": ["V2", "V8"], "yds": ["5.9", "5.12"] },
-  "mechanics": ["fragile", "fog", "top_edge", "falling"],
-  "unlock_requirement": { "type": "collection_complete", "collection": "building" }
+  "id": "intro-gym",
+  "name": "Gym",
+  "order": 0,
+  "environment": "gym",
+  "level_dir": "tutorial",
+  "target_levels": 14,
+  "grade_range": { "v": ["VB", "V4"], "yds": ["5.5", "5.10"] },
+  "mechanics": ["falling"],
+  "icon": "res://assets/images/collections/intro-gym.svg",
+  "unlock_requirement": { "type": "always" }
 }
 ```
 
@@ -135,14 +136,14 @@ Unlock requirement types: `always`, `collection_complete`, `total_levels`,
 {
   "name": "Shutter Board",
   "grade": "V1",
-  "environment": "building",
+  "environment": "gym",
   "discipline": "bouldering",
-  "weather": 5,
-  "weather_intensity": 0.8,
+  "weather": 0,
+  "weather_intensity": 1.0,
   "holds": [
     { "type": "START", "x": 0.0, "y": 0.0 },
     { "type": "JUG", "x": -96.0, "y": -128.0,
-      "modifiers": [{ "type": "switching", "on_time": 3.0, "off_time": 2.0 }] },
+      "modifiers": [{ "type": "falling", "fall_delay": 2.5 }] },
     { "type": "TOP", "x": 0.0, "y": -448.0 }
   ],
   "crashpads": [{ "x": 0.0, "y": 192.0 }],
@@ -158,8 +159,8 @@ Unlock requirement types: `always`, `collection_complete`, `total_levels`,
 ```
 
 `environment` is the lowercase display name from `EnvironmentConfig` (e.g.
-`"deep water solo"`). `top_edge_indices` marks wall polygon edges that can be
-topped out on directly, instead of using a `TOP` hold.
+`"gym"` or `"granite"`). `top_edge_indices` marks wall polygon edges that can
+be topped out on directly, instead of using a `TOP` hold.
 
 ---
 
@@ -171,15 +172,18 @@ a `HoldModifierBase` subclass attached to the hold node.
 
 | Modifier | Effect | Used by |
 |---|---|---|
-| `falling` | Shakes when grabbed, then falls away. Committed on first grab. | Gym, Granite, … |
-| `undercling` | Feet-dependent behaviour, auto-attached | Granite |
-| `soft_hold` | Limited uses — each grab consumes one | Gym |
-| `moving` | Travels between two points, optionally pausing | Wood Gym |
-| `switching` | Cycles solid ↔ unavailable; releases limbs when off | Building, Big Wall |
-| `hidden` | Invisible and ungrabbable until the climber is close | Jungle, Big Wall |
-| `slippery` | Multiplies pressure, blocks rest, slips after too long | Ice, DWS, Desert, Jungle |
-| `hot` | Pressure cost ramps the longer you hold on; cools when released | Desert, Big Wall |
-| `fragile` | Breaks under sustained grip force, dropping the limb | Sandstone, Cave, Ice, DWS, Desert, Jungle |
+| `falling` | Shakes when grabbed, then falls away. Committed on first grab. | Gym |
+| `undercling` | Feet-dependent behaviour, auto-attached | — |
+| `soft_hold` | Limited uses — each grab consumes one | — |
+| `moving` | Travels between two points, optionally pausing | — |
+| `switching` | Cycles solid ↔ unavailable; releases limbs when off | — |
+| `hidden` | Invisible and ungrabbable until the climber is close | — |
+| `slippery` | Multiplies pressure, blocks rest, slips after too long | — |
+| `hot` | Pressure cost ramps the longer you hold on; cools when released | — |
+| `fragile` | Breaks under sustained grip force, dropping the limb | — |
+
+Only `falling` is exercised by shipped routes. The rest are implemented and
+validated, so a new collection can turn them on with level JSON alone.
 
 ### How modifiers compose
 
@@ -187,7 +191,7 @@ a `HoldModifierBase` subclass attached to the hold node.
 result through `_chain_modifiers()`, which applies every attached modifier's
 `modify_pressure()` / `modify_recovery()` **in child order**. This is the only
 composition point, so `slippery` + `hot` + `fragile` on one hold stack
-predictably (and Big Wall depends on that).
+predictably.
 
 `fragile` is the one modifier that reads *force* rather than adding pressure; it
 calls `Character.get_limb_pressure()`.
@@ -216,9 +220,10 @@ and hail simultaneously.
 ## Environments
 
 Defined once in `EnvironmentConfig.ENVIRONMENTS` (wall colour, background,
-bolt holes, hold sprite suffix). Current set: Gym, Granite, Sandstone, Building,
+bolt holes, hold sprite suffix). Configured: Gym, Granite, Sandstone, Building,
 Ice, Deep Water Solo, Wood Gym, Cave, Mountaineering, Desert, Jungle, Big Wall,
-plus Menu Sunset.
+plus Menu Sunset. Only Gym currently ships a collection; the rest are ready for
+new routes without code changes.
 
 ---
 
@@ -250,16 +255,12 @@ All four limb keys are rebindable in Settings.
 
 The engineering roadmap is complete; content authoring is not.
 
-- **Content is hand-authored only.** The procedurally generated filler routes
-  were removed, so `collections.json` now lists the 6 collections that have
-  real routes (32 total). `tools/generate_content.py` still exists but its
-  output is no longer in the tree — routes are meant to be built in the editor
-  from here, and adding a collection back is a JSON edit plus level files.
-- **Mountaineering / Big Wall discipline is undecided** — they are authored as
-  bouldering routes for now; whether they become a long-form roped discipline is
-  an open design decision.
-- **Hold art is per-environment.** Wood Gym, Cave, Mountaineering, Desert,
-  Jungle and Big Wall currently reuse existing hold sprite sets via
-  `sprite_suffix`; dedicated art is an asset task.
+- **Gym is the only shipped collection.** `collections.json` lists one
+  collection — Gym, 14 routes — and `data/levels/` holds those plus the weekly
+  challenge routes. Routes are authored in the editor; adding a collection back
+  is a JSON entry plus level files, with no script changes.
+- **The other environments are configured but carry no content.**
+  `EnvironmentConfig` still defines every environment and its hold sprite set,
+  so new routes can use them immediately.
 - **`export/` and `extension_api.json` are generated** and are now gitignored.
   They were untracked from the index; commit that removal.

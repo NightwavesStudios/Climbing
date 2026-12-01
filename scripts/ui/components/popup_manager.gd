@@ -58,24 +58,6 @@ func _build_popup_configs() -> void:
 			"priority":   0,
 		},
 		{
-			"image_path": "res://assets/images/popups/topping_out.png",
-			"condition":  _popup_cond_granite_topping_out,
-			"save_key":   "granite_topping_out_popup",
-			"priority":   0,
-		},
-		{
-			"image_path": "res://assets/images/popups/weather.png",
-			"condition":  _popup_cond_weather,
-			"save_key":   "weather_popup",
-			"priority":   0,
-		},
-		{
-			"image_path": "res://assets/images/popups/pockets.png",
-			"condition":  _popup_cond_pockets,
-			"save_key":   "pockets_popup",
-			"priority":   0,
-		},
-		{
 			"image_path": "res://assets/images/popups/project.png",
 			"condition":  _popup_cond_project,
 			"save_key":   "project_popup",
@@ -101,15 +83,6 @@ static func _popup_cond_roped(level_path: String) -> bool:
 
 static func _popup_cond_falling_holds(level_path: String) -> bool:
 	return level_path.ends_with("tutorial_08.json")
-
-static func _popup_cond_granite_topping_out(level_path: String) -> bool:
-	return level_path.ends_with("granite_crag_01.json")
-
-static func _popup_cond_weather(level_path: String) -> bool:
-	return level_path.ends_with("granite_crag_02.json")
-
-static func _popup_cond_pockets(level_path: String) -> bool:
-	return level_path.ends_with("granite_crag_03.json")
 
 static func _popup_cond_project(level_path: String) -> bool:
 	return level_path.ends_with("tutorial_11.json")

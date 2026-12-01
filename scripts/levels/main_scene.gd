@@ -564,7 +564,7 @@ func _show_popup_for_level(level_path: String) -> void:
 		_popup_manager.show_popup_for_level(level_path)
 
 func _get_env_from_path(level_path: String) -> String:
-	# e.g. "res://data/levels/granite_crag/granite_crag_01.json" -> "granite_crag"
+	# e.g. "res://data/levels/tutorial/tutorial_01.json" -> "tutorial"
 	var parts := level_path.split("/")
 	return parts[-2]
 

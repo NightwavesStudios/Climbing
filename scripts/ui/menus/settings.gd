@@ -367,9 +367,6 @@ func _on_reset_data_dialog_confirmed() -> void:
 	prefs.set_value("popups",       "zoom_popup",                false)
 	prefs.set_value("popups",       "roped_popup",               false)
 	prefs.set_value("popups",       "falling_holds_popup",       false)
-	prefs.set_value("popups",       "granite_topping_out_popup", false)
-	prefs.set_value("popups",       "weather_popup",             false)
-	prefs.set_value("popups",       "pockets_popup",             false)
 	prefs.save(PREFS_PATH)
 
 	print("Settings: all progress data reset.")
