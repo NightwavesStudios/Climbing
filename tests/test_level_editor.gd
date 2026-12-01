@@ -107,6 +107,32 @@ func test_editor_core() -> void:
 	# ── 6. Info bar content sanity ─────────────────────────────────────
 	var txt: String = editor.info_label.text.to_lower()
 	_check(txt.contains("env:"), "info bar mentions environment (text: '" + editor.info_label.text + "')")
+	_check(editor.hint_label != null and not editor.hint_label.text.is_empty(), "status strip shows the current mouse mode")
+	_check(editor._file_label != null and editor._file_label.text != "", "status strip shows the route file name")
+
+	# ── 7. Route check (mirrors the content validator) ─────────────────
+	editor.climb_name = ""
+	_check(not editor.validate_current_route()["ok"], "check rejects an unnamed, empty route")
+	editor.climb_name = "Check Route"
+	editor._on_palette_type_selected("START")
+	_check(editor._place_hold(editor._snap(Vector2(600.0, 300.0))), "START hold places for the check")
+	var report: Dictionary = editor.validate_current_route()
+	_check(report["ok"], "check passes a named route with a START hold")
+
+	# ── 8. Catalogue behind the route browser ──────────────────────────
+	var groups: Array = editor._shipped_route_groups()
+	var empty_groups: int = 0
+	var route_total: int = 0
+	for g in groups:
+		var paths: Array = g["paths"]
+		if paths.is_empty():
+			empty_groups += 1
+		route_total += paths.size()
+	_check(not groups.is_empty(), "route browser has a shipped catalogue")
+	_check(empty_groups == 0, "no empty collection group can render in the browser")
+	_check(route_total == 18, "browser lists the 18 shipped routes (got " + str(route_total) + ")")
+	_check(editor.WEATHER_NAMES.size() == 8 and not editor.WEATHER_NAMES.has("Wind"),
+		"weather picker only offers validator-supported values")
 
 	_log += "RESULT: " + str(_checks - _failures) + "/" + str(_checks) + " checks passed, " + str(_failures) + " failed"
 	print("==============================================")

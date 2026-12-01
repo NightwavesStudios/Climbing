@@ -40,11 +40,14 @@ var climb_name_input: LineEdit
 var grade_dropdown: OptionButton
 var discipline_dropdown: OptionButton
 var info_label: Label
+var hint_label: Label
 
 # Left palette
 var palette_panel: PanelContainer
 var palette_list: VBoxContainer
 var palette_buttons: Dictionary = {}   # type_key → Button
+var palette_group_labels: Dictionary = {}   # group title → Label
+var palette_group_types: Dictionary = {}    # group title → Array[type_key]
 
 # Contextual properties panel
 var props_panel: PanelContainer = null
@@ -130,7 +133,9 @@ var _place_move_idx: int = -1         # index of the modifier in _hold_modifiers
 var _place_move_key: String = ""      # "start" or "end" while waiting for a world click
 
 # ── Constants ──────────────────────────────────────────────────────────────
-const WEATHER_NAMES := ["None", "Rain", "Night", "Snow", "Lightning", "Fog", "Hail", "Sandstorm", "Wind"]
+# Indices 0..7 — the range the content validator accepts. "Wind" was
+# dropped from the list because nothing in the engine or the data supports it.
+const WEATHER_NAMES := ["None", "Rain", "Night", "Snow", "Lightning", "Fog", "Hail", "Sandstorm"]
 const V_GRADES: Array[String] = ["VB","V0","V1","V2","V3","V4","V5","V6","V7","V8","V9","V10","V11","V12"]
 const YDS_GRADES: Array[String] = ["5.5","5.6","5.7","5.8","5.9","5.10a","5.10b","5.10c","5.10d",
 					"5.11a","5.11b","5.11c","5.11d","5.12a","5.12b","5.12c","5.12d","5.13a","5.13b"]
@@ -169,13 +174,27 @@ const WALL_PADDING_BOTTOM = 150.0
 const TOP_BAR_H   := 52.0
 const LEFT_PAL_W  := 164.0
 const DRAWER_H    := 260.0
+const WEEKLY_LEVELS_DIR := "res://data/levels/weekly/"
+const LEVELS_ROOT := "res://data/levels/"
+const COLLECTIONS_PATH := "res://data/collections.json"
 
-# Colours — chalk-board palette
-const C_BG        := Color(0.08, 0.08, 0.09)
-const C_SURFACE   := Color(0.12, 0.12, 0.14)
-const C_BORDER    := Color(0.30, 0.30, 0.36)
-const C_TEXT      := Color(0.88, 0.88, 0.90)
-const C_MUTED     := Color(0.45, 0.45, 0.50)
+# Colours — the same tokens as assets/themes/ui_theme.tres, so the editor
+# reads as part of the game instead of a separate tool.
+const C_BG        := Color(0.055, 0.055, 0.075)
+const C_SURFACE   := Color(0.11, 0.11, 0.13)
+const C_BORDER    := Color(1.0, 1.0, 1.0, 0.12)
+const C_TEXT      := Color(0.92, 0.92, 0.94)
+const C_MUTED     := Color(0.92, 0.92, 0.94, 0.55)
+
+# Type scale — the same steps the game's theme uses.
+const FS_MICRO   := 11   # MicroLabel: captions, meta, status strip
+const FS_SMALL   := 14   # CaptionLabel: controls, rows, body copy
+const FS_TITLE   := 18   # SubheadingLabel: dialog titles
+
+# Shape — shared radii for cards, controls and inputs.
+const R_PANEL  := 12
+const R_CARD   := 8
+const R_INPUT  := 6
 const C_ACCENT    := Color(0.90, 0.72, 0.35)     # soft gold (matches new UI style)
 const C_WARN      := Color(1.00, 0.42, 0.21)     # orange
 const C_SUCCESS   := Color(0.27, 0.85, 0.50)     # green
@@ -423,7 +442,7 @@ func _build_top_bar():
 	ui_layer.add_child(margin)
 
 	var hbox = HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 8)
+	hbox.add_theme_constant_override("separation", 6)
 	hbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	margin.add_child(hbox)
@@ -434,7 +453,7 @@ func _build_top_bar():
 	hbox.add_child(back_btn)
 	_bar_sep(hbox)
 
-	var logo = _label("EDITOR", 12, C_TEXT)
+	var logo = _label("EDITOR", FS_MICRO, C_ACCENT)
 	logo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hbox.add_child(logo)
 
@@ -455,21 +474,27 @@ func _build_top_bar():
 
 	climb_name_input = LineEdit.new()
 	climb_name_input.placeholder_text = "Route name…"
-	climb_name_input.custom_minimum_size = Vector2(170, 30)
+	climb_name_input.custom_minimum_size = Vector2(150, 30)
 	_style_line_edit(climb_name_input)
 	climb_name_input.text_changed.connect(func(t): climb_name = t)
 	hbox.add_child(climb_name_input)
 
-	_bar_sep(hbox)
+	var style_lbl = _label("Style", FS_MICRO, C_MUTED)
+	style_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hbox.add_child(style_lbl)
 
-	discipline_dropdown = _make_option_button(104)
+	discipline_dropdown = _make_option_button(92)
 	discipline_dropdown.add_item("Boulder")
 	discipline_dropdown.add_item("Roped")
 	discipline_dropdown.add_item("Speed")
 	discipline_dropdown.item_selected.connect(_on_discipline_changed)
 	hbox.add_child(discipline_dropdown)
 
-	grade_dropdown = _make_option_button(76)
+	var grade_lbl = _label("Grade", FS_MICRO, C_MUTED)
+	grade_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hbox.add_child(grade_lbl)
+
+	grade_dropdown = _make_option_button(74)
 	_populate_grade_dropdown()
 	grade_dropdown.item_selected.connect(_on_grade_changed)
 	hbox.add_child(grade_dropdown)
@@ -481,7 +506,7 @@ func _build_top_bar():
 	discipline_extras_panel.visible = false
 	hbox.add_child(discipline_extras_panel)
 
-	var speed_lbl = _label("⏱", 12, C_MUTED)
+	var speed_lbl = _label("Limit", FS_MICRO, C_MUTED)
 	speed_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	discipline_extras_panel.add_child(speed_lbl)
 
@@ -496,14 +521,14 @@ func _build_top_bar():
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hbox.add_child(spacer)
 
-	var test_btn = _make_action_button("Test", C_SUCCESS, func(): _on_preview())
+	var test_btn = _make_action_button("Playtest", C_SUCCESS, func(): _on_preview())
 	test_btn.tooltip_text = "Playtest the current route"
 	hbox.add_child(test_btn)
 
 	_bar_sep(hbox)
 
-	fold_button = _make_action_button("More ▼", C_TEXT, func(): _toggle_drawer())
-	fold_button.tooltip_text = "Environment, editor tools and shortcuts"
+	fold_button = _make_action_button("Options ▼", C_TEXT, func(): _toggle_drawer())
+	fold_button.tooltip_text = "Wall & weather, tools and shortcuts"
 	hbox.add_child(fold_button)
 
 
@@ -520,29 +545,29 @@ func _build_palette():
 	palette_panel.offset_top    = TOP_BAR_H + 6
 	palette_panel.offset_bottom = -28
 	var sty = StyleBoxFlat.new()
-	sty.bg_color = Color(C_SURFACE.r, C_SURFACE.g, C_SURFACE.b, 0.94)
+	sty.bg_color = Color(C_SURFACE.r, C_SURFACE.g, C_SURFACE.b, 0.96)
 	sty.set_border_width_all(1)
 	sty.border_color = C_BORDER
-	sty.set_corner_radius_all(6)
-	sty.content_margin_left   = 8
-	sty.content_margin_right  = 8
-	sty.content_margin_top    = 8
-	sty.content_margin_bottom = 8
+	sty.set_corner_radius_all(R_PANEL)
+	sty.content_margin_left   = 10
+	sty.content_margin_right  = 10
+	sty.content_margin_top    = 10
+	sty.content_margin_bottom = 10
 	palette_panel.add_theme_stylebox_override("panel", sty)
 	ui_layer.add_child(palette_panel)
 
 	var outer = VBoxContainer.new()
-	outer.add_theme_constant_override("separation", 6)
+	outer.add_theme_constant_override("separation", 8)
 	palette_panel.add_child(outer)
 
-	var title = _label("HOLDS", 9, C_ACCENT)
+	var title = _label("HOLDS", FS_MICRO, C_ACCENT)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	outer.add_child(title)
 
 	# All entries live in one list so widths stay consistent and there is no
 	# dead space between the holds and the utility entries.
 	palette_list = VBoxContainer.new()
-	palette_list.add_theme_constant_override("separation", 4)
+	palette_list.add_theme_constant_override("separation", 6)
 	palette_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	palette_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(palette_list)
@@ -558,11 +583,13 @@ func _build_palette():
 	]
 	for group in hold_groups:
 		var group_title: String = group[0]
-		var group_lbl = _label(group_title, 9, C_MUTED)
+		var group_lbl = _label(group_title, FS_MICRO, C_MUTED)
 		group_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		group_lbl.custom_minimum_size.y = 20
+		group_lbl.custom_minimum_size.y = 22
 		group_lbl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		palette_list.add_child(group_lbl)
+		palette_group_labels[group_title] = group_lbl
+		palette_group_types[group_title] = group[1]
 		for type_key in (group[1] as Array):
 			var display: String = type_key.capitalize()
 			if registry:
@@ -573,7 +600,7 @@ func _build_palette():
 			palette_buttons[type_key] = btn
 
 	# ── Utility entries (crashpad / belayer) ─────────────────────────────
-	var other = _label("OTHER", 8, C_MUTED)
+	var other = _label("OTHER", FS_MICRO, C_MUTED)
 	other.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	palette_list.add_child(other)
 	var sep = HSeparator.new()
@@ -593,6 +620,7 @@ func _build_palette():
 
 	# Default selection: none.
 	_deselect_all_palette()
+	_refresh_hold_palette_for_environment()
 
 
 # ── DRAWER ─────────────────────────────────────────────────────────────────
@@ -610,10 +638,10 @@ func _build_drawer():
 	drawer_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	drawer_panel.visible      = false
 	var sty = StyleBoxFlat.new()
-	sty.bg_color = Color(0.06, 0.06, 0.08, 0.98)
+	sty.bg_color = Color(C_BG.r, C_BG.g, C_BG.b, 0.98)
 	sty.set_border_width_all(1)
-	sty.border_color = Color(1, 1, 1, 0.09)
-	sty.set_corner_radius_all(12)
+	sty.border_color = C_BORDER
+	sty.set_corner_radius_all(R_PANEL)
 	sty.shadow_color = Color(0, 0, 0, 0.4)
 	sty.shadow_size  = 10
 	drawer_panel.add_theme_stylebox_override("panel", sty)
@@ -630,11 +658,11 @@ func _build_drawer():
 	hbox.add_theme_constant_override("separation", 26)
 	drawer_container.add_child(hbox)
 
-	var env_col = _drawer_col(hbox, "ENVIRONMENT")
+	var env_col = _drawer_col(hbox, "WALL & WEATHER")
 	var env_row = _drawer_row(env_col, "Surface")
 	var environment_dropdown = OptionButton.new()
 	environment_dropdown_ref = environment_dropdown
-	environment_dropdown.custom_minimum_size = Vector2(120, 26)
+	environment_dropdown.custom_minimum_size = Vector2(124, 28)
 	_style_option_button(environment_dropdown)
 	_populate_environment_dropdown(environment_dropdown)
 	environment_dropdown.item_selected.connect(func(i): on_environment_changed(i))
@@ -642,7 +670,7 @@ func _build_drawer():
 
 	var wx_row = _drawer_row(env_col, "Weather")
 	weather_dropdown = OptionButton.new()
-	weather_dropdown.custom_minimum_size = Vector2(120, 26)
+	weather_dropdown.custom_minimum_size = Vector2(124, 28)
 	_style_option_button(weather_dropdown)
 	for n in WEATHER_NAMES: weather_dropdown.add_item(n)
 	weather_dropdown.item_selected.connect(_on_weather_changed)
@@ -655,14 +683,14 @@ func _build_drawer():
 	weather_intensity_slider.custom_minimum_size = Vector2(90, 20)
 	weather_intensity_slider.value_changed.connect(_on_weather_intensity_changed)
 	int_row.add_child(weather_intensity_slider)
-	weather_intensity_label = _label("100%", 10, C_MUTED)
+	weather_intensity_label = _label("100%", FS_MICRO, C_MUTED)
 	int_row.add_child(weather_intensity_label)
 	int_row.visible = false
 	weather_intensity_slider.set_meta("int_row", int_row)
 
 	var tod_row = _drawer_row(env_col, "Time of Day")
 	time_of_day_dropdown = OptionButton.new()
-	time_of_day_dropdown.custom_minimum_size = Vector2(120, 26)
+	time_of_day_dropdown.custom_minimum_size = Vector2(124, 28)
 	_style_option_button(time_of_day_dropdown)
 	for n in TIME_OF_DAY_NAMES: time_of_day_dropdown.add_item(n)
 	time_of_day_dropdown.select(0)  # "Random"
@@ -671,51 +699,64 @@ func _build_drawer():
 
 	_drawer_vsep(hbox)
 
-	var ed_col = _drawer_col(hbox, "EDITOR TOOLS")
+	var ed_col = _drawer_col(hbox, "TOOLS")
 
 	var row1 = HBoxContainer.new()
 	row1.add_theme_constant_override("separation", 6)
 	ed_col.add_child(row1)
 
-	grid_button = _make_flat_button("Snap: ON", Vector2(80, 26))
+	grid_button = _make_flat_button("Snap: ON", Vector2(88, 28))
 	grid_button.add_theme_color_override("font_color", C_ACCENT)
 	grid_button.tooltip_text = "Snap holds to the grid (G)"
 	grid_button.pressed.connect(func(): _set_grid(not grid_enabled))
 	row1.add_child(grid_button)
 
-	var wall_btn = _make_flat_button("Edit Wall", Vector2(80, 26))
+	var wall_btn = _make_flat_button("Edit Wall", Vector2(88, 28))
+	wall_btn.tooltip_text = "Draw the wall outline the route is set on"
 	wall_btn.pressed.connect(_on_toggle_wall_edit)
 	row1.add_child(wall_btn)
+
+	# One-click structural check against the same rules the content validator
+	# uses, so shipped routes can be audited from inside the editor.
+	var check_btn = _make_flat_button("Check", Vector2(88, 28))
+	check_btn.tooltip_text = "Check this route against the content rules"
+	check_btn.pressed.connect(_on_check_pressed)
+	row1.add_child(check_btn)
 
 	var row2 = HBoxContainer.new()
 	row2.add_theme_constant_override("separation", 6)
 	ed_col.add_child(row2)
 
-	var clear_btn = _make_flat_button("Clear All", Vector2(80, 26))
-	clear_btn.add_theme_color_override("font_color", C_WARN)
-	clear_btn.pressed.connect(_on_clear)
-	row2.add_child(clear_btn)
-
-	var save_as_btn = _make_flat_button("Save As", Vector2(80, 26))
+	var save_as_btn = _make_flat_button("Save As", Vector2(88, 28))
 	save_as_btn.add_theme_color_override("font_color", C_SUCCESS)
+	save_as_btn.tooltip_text = "Save a copy under a new name"
 	save_as_btn.pressed.connect(_on_save_as)
 	row2.add_child(save_as_btn)
 
-	# JSON clipboard transfer lives here so the top bar stays to file + route
-	# actions and never wraps on a narrow window.
-	var row3 = HBoxContainer.new()
-	row3.add_theme_constant_override("separation", 6)
-	ed_col.add_child(row3)
-
-	var export_btn = _make_flat_button("Export", Vector2(80, 26))
+	var export_btn = _make_flat_button("Export", Vector2(88, 28))
 	export_btn.tooltip_text = "Copy the current route as JSON to the clipboard"
 	export_btn.pressed.connect(func(): _on_copy_json())
-	row3.add_child(export_btn)
+	row2.add_child(export_btn)
 
-	var import_btn = _make_flat_button("Import", Vector2(80, 26))
+	var import_btn = _make_flat_button("Import", Vector2(88, 28))
 	import_btn.tooltip_text = "Load a route from JSON on the clipboard"
 	import_btn.pressed.connect(func(): _on_paste_json())
-	row3.add_child(import_btn)
+	row2.add_child(import_btn)
+
+	var row3 = HBoxContainer.new()
+	row3.add_theme_constant_override("separation", 8)
+	row3.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ed_col.add_child(row3)
+
+	var clear_btn = _make_flat_button("Clear All", Vector2(88, 28))
+	clear_btn.add_theme_color_override("font_color", C_WARN)
+	clear_btn.tooltip_text = "Remove every hold, pad and wall edit from this route"
+	clear_btn.pressed.connect(_on_clear)
+	row3.add_child(clear_btn)
+
+	var clear_hint = _label("starts over", FS_MICRO, C_MUTED)
+	clear_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row3.add_child(clear_hint)
 
 	_drawer_vsep(hbox)
 
@@ -733,12 +774,12 @@ func _build_drawer():
 		var r = HBoxContainer.new()
 		r.add_theme_constant_override("separation", 8)
 		sc_col.add_child(r)
-		r.custom_minimum_size.y = 20.0
-		var k = _label(pair[0], 10, C_ACCENT)
-		k.custom_minimum_size = Vector2(100, 20)
+		r.custom_minimum_size.y = 22.0
+		var k = _label(pair[0], FS_MICRO, C_ACCENT)
+		k.custom_minimum_size = Vector2(100, 22)
 		r.add_child(k)
-		var description := _label(pair[1], 10, C_MUTED)
-		description.custom_minimum_size.y = 20.0
+		var description := _label(pair[1], FS_MICRO, C_MUTED)
+		description.custom_minimum_size.y = 22.0
 		r.add_child(description)
 
 
@@ -775,10 +816,10 @@ func _highlight_palette_button(key: String, active: bool):
 func _make_palette_button(text: String, col: Color, tooltip: String = "") -> Button:
 	var btn = Button.new()
 	btn.text = text
-	btn.custom_minimum_size = Vector2(0, 36)
+	btn.custom_minimum_size = Vector2(0, 38)
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.add_theme_font_size_override("font_size", 12)
+	btn.add_theme_font_size_override("font_size", FS_SMALL)
 	btn.clip_text = true
 	if tooltip != "":
 		btn.tooltip_text = tooltip
@@ -809,13 +850,13 @@ func _style_palette_button(btn: Button, col: Color, active: bool):
 	n.bg_color = Color(col.r, col.g, col.b, 0.10 if active else 0.045)
 	n.set_border_width_all(1)
 	n.border_color = Color(col.r, col.g, col.b, 0.25)
-	n.set_corner_radius_all(4)
+	n.set_corner_radius_all(R_CARD)
 	btn.add_theme_stylebox_override("normal", n)
 	var h = StyleBoxFlat.new()
 	h.bg_color = Color(col.r, col.g, col.b, 0.18 if active else 0.13)
 	h.set_border_width_all(1)
 	h.border_color = Color(col.r, col.g, col.b, 0.5)
-	h.set_corner_radius_all(4)
+	h.set_corner_radius_all(R_CARD)
 	btn.add_theme_stylebox_override("hover", h)
 	var p = h.duplicate()
 	p.bg_color = Color(col.r, col.g, col.b, 0.22)
@@ -848,6 +889,18 @@ func _refresh_hold_palette_for_environment():
 			clear_preview()
 			_deselect_all_palette()
 			_notify("'%s' hold not available on %s walls" % [type_key, current_environment], true)
+	# Hide a group heading when every hold in it is hidden for this wall —
+	# an empty heading is exactly the kind of thing that reads as broken.
+	for title in palette_group_labels:
+		var any_visible := false
+		for group_type in (palette_group_types.get(title, []) as Array):
+			var group_btn = palette_buttons.get(group_type)
+			if group_btn is Button and (group_btn as Button).visible:
+				any_visible = true
+				break
+		var heading = palette_group_labels[title]
+		if heading is Label:
+			(heading as Label).visible = any_visible
 
 
 # ── INFO BAR ──────────────────────────────────────────────────────────────
@@ -869,16 +922,45 @@ func _build_info_bar():
 	line.offset_bottom = -27
 	ui_layer.add_child(line)
 
-	info_label = Label.new()
-	info_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	info_label.offset_left = 12
-	info_label.offset_top = -27
-	info_label.offset_bottom = -2
-	info_label.add_theme_font_size_override("font_size", 12)
-	info_label.add_theme_color_override("font_color", Color(0.78, 0.78, 0.84))
+	var margin = MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	margin.offset_top = -27
+	margin.offset_bottom = 0
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_theme_constant_override("margin_left", 12)
+	margin.add_theme_constant_override("margin_right", 12)
+	ui_layer.add_child(margin)
+
+	var row = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(row)
+
+	# File identity on the left, live route stats in the middle, the current
+	# mouse mode on the right — the strip never has to wrap or truncate.
+	_file_label = _label("New Route", FS_MICRO, C_MUTED)
+	_file_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_file_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_file_label)
+
+	var dot = _label("·", FS_MICRO, C_MUTED)
+	dot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(dot)
+
+	info_label = _label("", FS_MICRO, C_MUTED)
+	info_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	info_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	info_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ui_layer.add_child(info_label)
+	row.add_child(info_label)
+
+	hint_label = _label("", FS_MICRO, C_MUTED)
+	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hint_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(hint_label)
+	_update_info_label()
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -897,12 +979,7 @@ func _open_props_panel(hold: Node2D):
 	screen_pos.y = clamp(screen_pos.y, TOP_BAR_H + 4,  get_viewport_rect().size.y - 20)
 	props_panel.position = screen_pos
 
-	var sty = StyleBoxFlat.new()
-	sty.bg_color = Color(0.10, 0.10, 0.12, 0.98)
-	sty.set_border_width_all(1)
-	sty.border_color = C_BORDER
-	sty.set_corner_radius_all(4)
-	props_panel.add_theme_stylebox_override("panel", sty)
+	props_panel.add_theme_stylebox_override("panel", _panel_style())
 
 	var margin = MarginContainer.new()
 	for s in ["margin_left","margin_right","margin_top","margin_bottom"]:
@@ -915,14 +992,14 @@ func _open_props_panel(hold: Node2D):
 
 	var hdr = HBoxContainer.new()
 	vbox.add_child(hdr)
-	var ttl = _label("HOLD PROPERTIES", 11, C_ACCENT)
+	var ttl = _label("HOLD PROPERTIES", FS_MICRO, C_ACCENT)
 	ttl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hdr.add_child(ttl)
 	var close_btn = _make_flat_button("X", Vector2(22, 22))
 	close_btn.pressed.connect(_close_props_panel)
 	hdr.add_child(close_btn)
 
-	var sub = _label(get_hold_type(hold) + "  hold", 9, C_MUTED)
+	var sub = _label(get_hold_type(hold) + " hold", FS_MICRO, C_MUTED)
 	vbox.add_child(sub)
 
 	vbox.add_child(_hsep())
@@ -940,7 +1017,7 @@ func _open_props_panel(hold: Node2D):
 	add_hbox.add_theme_constant_override("separation", 6)
 	vbox.add_child(add_hbox)
 
-	add_hbox.add_child(_label("Add:", 10, C_MUTED))
+	add_hbox.add_child(_label("Add:", FS_SMALL, C_MUTED))
 
 	var add_dd = OptionButton.new()
 	add_dd.custom_minimum_size = Vector2(118, 26)
@@ -973,7 +1050,7 @@ func _rebuild_mod_list(list: VBoxContainer, hold: Node2D):
 
 	var mods: Array = _hold_modifiers.get(hold, [])
 	if mods.is_empty():
-		list.add_child(_label("  No modifiers", 10, C_MUTED))
+		list.add_child(_label("No modifiers yet", FS_SMALL, C_MUTED))
 		return
 
 	var registry = get_node_or_null("/root/HoldModifierRegistry")
@@ -987,7 +1064,7 @@ func _rebuild_mod_list(list: VBoxContainer, hold: Node2D):
 		card_sty.bg_color = Color(C_MODIFIER.r, C_MODIFIER.g, C_MODIFIER.b, 0.08)
 		card_sty.set_border_width_all(1)
 		card_sty.border_color = Color(C_MODIFIER.r, C_MODIFIER.g, C_MODIFIER.b, 0.30)
-		card_sty.set_corner_radius_all(3)
+		card_sty.set_corner_radius_all(R_CARD)
 		card.add_theme_stylebox_override("panel", card_sty)
 		list.add_child(card)
 
@@ -1003,7 +1080,7 @@ func _rebuild_mod_list(list: VBoxContainer, hold: Node2D):
 		var row = HBoxContainer.new()
 		card_vbox.add_child(row)
 		var display = registry.get_display_name(mod_type) if registry else mod_type.capitalize()
-		var lbl = _label(display, 10, C_MODIFIER)
+		var lbl = _label(display, FS_SMALL, C_MODIFIER)
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(lbl)
 		var rm = _make_flat_button("X", Vector2(20, 20))
@@ -1030,7 +1107,7 @@ func _rebuild_mod_list(list: VBoxContainer, hold: Node2D):
 			fields_grid.add_theme_constant_override("v_separation", 4)
 			card_vbox.add_child(fields_grid)
 
-			fields_grid.add_child(_label("Fall delay", 9, C_MUTED))
+			fields_grid.add_child(_label("Fall delay", FS_MICRO, C_MUTED))
 			var delay_spin = SpinBox.new()
 			delay_spin.min_value = 0.5; delay_spin.max_value = 10.0
 			delay_spin.step = 0.1; delay_spin.suffix = "s"
@@ -1047,7 +1124,7 @@ func _rebuild_mod_list(list: VBoxContainer, hold: Node2D):
 			)
 			fields_grid.add_child(delay_spin)
 
-			fields_grid.add_child(_label("Gravity", 9, C_MUTED))
+			fields_grid.add_child(_label("Gravity", FS_MICRO, C_MUTED))
 			var grav_spin = SpinBox.new()
 			grav_spin.min_value = 200.0; grav_spin.max_value = 4000.0
 			grav_spin.step = 100.0; grav_spin.suffix = "px/s²"
@@ -1070,7 +1147,7 @@ func _rebuild_mod_list(list: VBoxContainer, hold: Node2D):
 			soft_grid.add_theme_constant_override("v_separation", 4)
 			card_vbox.add_child(soft_grid)
 
-			soft_grid.add_child(_label("Max uses", 9, C_MUTED))
+			soft_grid.add_child(_label("Max uses", FS_MICRO, C_MUTED))
 			var uses_spin = SpinBox.new()
 			uses_spin.min_value = 1; uses_spin.max_value = 20
 			uses_spin.step = 1; uses_spin.suffix = " grabs"
@@ -1091,7 +1168,7 @@ func _rebuild_mod_list(list: VBoxContainer, hold: Node2D):
 			move_vbox.add_theme_constant_override("separation", 4)
 			card_vbox.add_child(move_vbox)
 
-			move_vbox.add_child(_label("Click a button, then click the wall to place that point.", 8, C_MUTED))
+			move_vbox.add_child(_label("Click a button, then click the wall to place that point.", FS_MICRO, C_MUTED))
 
 			var pt_row = HBoxContainer.new()
 			pt_row.add_theme_constant_override("separation", 6)
@@ -1109,7 +1186,7 @@ func _rebuild_mod_list(list: VBoxContainer, hold: Node2D):
 			pt_row.add_child(set_end_btn)
 
 			# Live readouts so the designer sees the currently-set points.
-			var ro = _label("", 8, C_MUTED)
+			var ro = _label("", FS_MICRO, C_MUTED)
 			ro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			ro.custom_minimum_size = Vector2(0, 26)
 			move_vbox.add_child(ro)
@@ -1121,7 +1198,7 @@ func _rebuild_mod_list(list: VBoxContainer, hold: Node2D):
 			spd_row.add_theme_constant_override("v_separation", 4)
 			move_vbox.add_child(spd_row)
 
-			spd_row.add_child(_label("Speed", 9, C_MUTED))
+			spd_row.add_child(_label("Speed", FS_MICRO, C_MUTED))
 			var speed_spin = SpinBox.new()
 			speed_spin.min_value = 10.0; speed_spin.max_value = 600.0
 			speed_spin.step = 5.0; speed_spin.suffix = " px/s"
@@ -1677,12 +1754,12 @@ func _mark_dirty():
 	_update_title_bar()
 
 func _update_title_bar():
-	"""Update the editor title / window text to show dirty state."""
+	"""Update the editor title / status strip to show the file and dirty state."""
 	var tag = ("* " if is_dirty else "") + (current_file_name if current_file_name else "New Route")
 	DisplayServer.window_set_title("Climbing Simplified – Level Editor: " + tag)
-	# Also update the top‑bar filename label if it exists
 	if is_instance_valid(_file_label):
 		_file_label.text = tag
+		_file_label.add_theme_color_override("font_color", C_ACCENT if is_dirty else C_MUTED)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -1713,10 +1790,11 @@ func _update_info_label():
 	if belayer_position != Vector2.ZERO: parts.append("Anchor set")
 	parts.append("Placing: " + placing)
 	parts.append("Snap: " + ("ON" if grid_enabled else "OFF"))
+	if is_instance_valid(info_label):
+		info_label.text = "   ·   ".join(parts)
 	var mode_hint: String = "Click to place" if selected_hold_type != "" or placing_crashpad or placing_belayer else "Click a hold to move · Right-click to delete · Esc to select"
-	parts.append(mode_hint)
-	var prefix := "* " if is_dirty else ""
-	info_label.text = prefix + "   ·   ".join(parts)
+	if is_instance_valid(hint_label):
+		hint_label.text = mode_hint
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -1734,7 +1812,9 @@ func _on_discipline_changed(index: int):
 			_destroy_rope_visual()
 		1:
 			current_discipline = "roped"; climb_grade = "5.5"
-			discipline_extras_panel.visible = true
+			# The time limit only applies to Speed, so roped routes get no
+			# lone clock icon dangling in the top bar.
+			discipline_extras_panel.visible = false
 			speed_time_input.visible = false
 			belayer_placement_button.visible = true
 			crashpad_button.visible = true
@@ -1798,7 +1878,7 @@ func _toggle_drawer():
 	ui_panel_collapsed = !ui_panel_collapsed
 	drawer_panel.visible     = not ui_panel_collapsed
 	drawer_container.visible = not ui_panel_collapsed
-	fold_button.text = "Less ▲" if not ui_panel_collapsed else "More ▼"
+	fold_button.text = "Options ▲" if not ui_panel_collapsed else "Options ▼"
 
 func _set_grid(enabled: bool):
 	grid_enabled = enabled
@@ -1825,7 +1905,11 @@ func _populate_environment_dropdown(dd: OptionButton):
 			dd.add_item(env.get_environment_name(t))
 		dd.select(env.get_current_environment())
 	else:
-		dd.add_item("Gym"); dd.add_item("Granite"); dd.select(0)
+		# EnvironmentConfig always exists in the running game; if it is ever
+		# missing, fall back to the shipped surface only instead of listing
+		# collection-era walls that no longer have content.
+		dd.add_item("Gym")
+		dd.select(0)
 
 func on_environment_changed(index: int):
 	var env = get_node_or_null("/root/EnvironmentConfig")
@@ -2132,7 +2216,74 @@ func _on_save():
 func _on_save_as():
 	_show_save_dialog()
 
+
+# ── ROUTE CHECK ─────────────────────────────────────────────────────────────
+
+## Structural check that mirrors tools/validate_content.gd, so a route that
+## passes here also passes content validation. Returns
+## { "ok": bool, "errors": PackedStringArray, "warnings": PackedStringArray }.
+func validate_current_route() -> Dictionary:
+	var errors := PackedStringArray()
+	var warnings := PackedStringArray()
+
+	if climb_name.strip_edges().is_empty():
+		errors.append("the route needs a name")
+	if holds_container == null or holds_container.get_child_count() == 0:
+		errors.append("the route has no holds")
+		return {"ok": false, "errors": errors, "warnings": warnings}
+
+	var starts := _count_type("START")
+	var tops := _count_type("TOP")
+	if starts == 0 and not is_instance_valid(custom_spawn_hold):
+		warnings.append("no START hold or set spawn")
+	if starts > MAX_START_HOLDS:
+		warnings.append("%d START holds (max %d)" % [starts, MAX_START_HOLDS])
+	if tops > MAX_TOP_HOLDS:
+		warnings.append("%d TOP holds (max %d)" % [tops, MAX_TOP_HOLDS])
+	if tops == 0 and not _wall_has_top_edge():
+		warnings.append("no TOP hold and no top edge on the wall")
+	if climb_grade.strip_edges().is_empty():
+		warnings.append("no grade set")
+
+	return {"ok": errors.is_empty(), "errors": errors, "warnings": warnings}
+
+
+func _wall_has_top_edge() -> bool:
+	if wall == null or not wall.has_method("get_polygon_data"):
+		return false
+	var poly: Dictionary = wall.get_polygon_data()
+	if poly.is_empty():
+		return false
+	var edges: Array = poly.get("top_edge_indices", [])
+	return not edges.is_empty()
+
+
+func _on_check_pressed():
+	var report := validate_current_route()
+	var errors: PackedStringArray = report["errors"]
+	var warnings: PackedStringArray = report["warnings"]
+	if not report["ok"]:
+		_notify("Check failed — " + "; ".join(errors), true)
+		_sfx(0.5)
+		if is_instance_valid(hint_label):
+			hint_label.text = "Check found problems"
+		return
+	_sfx(1.1)
+	if warnings.is_empty():
+		_notify("Check passed — ready to save")
+	else:
+		_notify("Check passed with %d note%s — %s" % [
+			warnings.size(), "" if warnings.size() == 1 else "s", "; ".join(warnings)])
+	if is_instance_valid(hint_label):
+		hint_label.text = "Check passed"
+
+
 func _save_to_path(path: String):
+	# Shipped routes live under res:// — they must never be overwritten from
+	# the editor, so saves always go through the name dialog into user://levels.
+	if path.begins_with("res://"):
+		_notify("Shipped routes are read-only — use Save As", true)
+		return
 	var data = _build_save_data()
 	var file = FileAccess.open(path, FileAccess.WRITE)
 	if not file:
@@ -2212,11 +2363,7 @@ func _show_save_dialog():
 	panel.custom_minimum_size = Vector2(360, 200)
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.position = Vector2(-180, -100)
-	var sty := StyleBoxFlat.new()
-	sty.bg_color = Color(0.10, 0.10, 0.12, 0.98)
-	sty.set_border_width_all(1); sty.border_color = C_BORDER
-	sty.set_corner_radius_all(6)
-	panel.add_theme_stylebox_override("panel", sty)
+	panel.add_theme_stylebox_override("panel", _panel_style())
 	ui_layer.add_child(panel)
 
 	var margin := MarginContainer.new()
@@ -2228,18 +2375,18 @@ func _show_save_dialog():
 	vbox.add_theme_constant_override("separation", 14)
 	margin.add_child(vbox)
 
-	vbox.add_child(_label("SAVE LEVEL", 14, C_TEXT))
-	vbox.add_child(_label("Give your route a name:", 11, C_MUTED))
+	vbox.add_child(_label("Save route", FS_TITLE, C_TEXT))
+	vbox.add_child(_label("Name", FS_SMALL, C_MUTED))
 
 	var name_input := LineEdit.new()
 	_style_line_edit(name_input)
-	name_input.placeholder_text = "My Awesome Route"
+	name_input.placeholder_text = "Route name"
 	name_input.text = climb_name if climb_name != "" else ""
 	name_input.custom_minimum_size.y = 32
 	vbox.add_child(name_input)
 
 	# Overwrite warning
-	var warn_label := _label("", 10, C_WARN)
+	var warn_label := _label("", FS_MICRO, C_WARN)
 	warn_label.visible = false
 	vbox.add_child(warn_label)
 
@@ -2286,8 +2433,7 @@ func _show_save_dialog():
 		_save_to_path(path)
 	)
 
-	name_input.focus()
-	# Focus the input
+	# Focus the input once it is in the tree.
 	await get_tree().process_frame
 	name_input.grab_focus()
 
@@ -2308,7 +2454,9 @@ func _open_level_browser_inner():
 var _browser_nodes: Array[Node] = []
 
 func _build_level_browser():
-	"""Build a modal level‑browser overlay listing both user and built‑in levels."""
+	# Modal route browser: saved routes plus every shipped route, grouped by
+	# collection. Collections with no routes never render, so the list cannot
+	# show an empty shell for content that was removed.
 	_close_level_browser()
 
 	var dim := ColorRect.new()
@@ -2325,189 +2473,260 @@ func _build_level_browser():
 
 	var panel := PanelContainer.new()
 	panel.name = "LbPanel"
-	panel.custom_minimum_size = Vector2(560, 420)
+	panel.custom_minimum_size = Vector2(620, 470)
 	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.position = Vector2(-280, -210)
-	var sty := StyleBoxFlat.new()
-	sty.bg_color = Color(0.10, 0.10, 0.12, 0.98)
-	sty.set_border_width_all(1); sty.border_color = C_BORDER
-	sty.set_corner_radius_all(6)
-	panel.add_theme_stylebox_override("panel", sty)
+	panel.position = Vector2(-310, -235)
+	panel.add_theme_stylebox_override("panel", _panel_style())
 	ui_layer.add_child(panel)
 	_browser_nodes.append(panel)
 
 	var margin := MarginContainer.new()
 	for s in ["margin_left","margin_right","margin_top","margin_bottom"]:
-		margin.add_theme_constant_override(s, 18)
+		margin.add_theme_constant_override(s, 20)
 	panel.add_child(margin)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 10)
+	vbox.add_theme_constant_override("separation", 12)
 	margin.add_child(vbox)
 
 	# ── Header ──────────────────────────────────────────────────────────────
 	var hdr := HBoxContainer.new()
 	vbox.add_child(hdr)
-	var title := _label("OPEN LEVEL", 14, C_TEXT)
+	var title := _label("Open route", FS_TITLE, C_TEXT)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hdr.add_child(title)
-	var close_btn := _make_flat_button("X", Vector2(28, 28))
+	var close_btn := _make_flat_button("×", Vector2(32, 32))
+	close_btn.tooltip_text = "Close (Esc)"
 	close_btn.pressed.connect(_close_level_browser)
 	hdr.add_child(close_btn)
 
+	# ── Catalogue ───────────────────────────────────────────────────────────
+	var user_paths := _user_level_paths()
+	var groups := _shipped_route_groups()
+	var shipped_count := 0
+	for g in groups:
+		shipped_count += (g["paths"] as Array).size()
+
 	# ── Tab bar ─────────────────────────────────────────────────────────────
 	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 6)
+	tabs.add_theme_constant_override("separation", 8)
 	vbox.add_child(tabs)
 
-	var user_tab := _make_flat_button("My Levels",  Vector2(120, 28))
-	var builtin_tab := _make_flat_button("Built‑in", Vector2(120, 28))
+	var user_tab := _make_flat_button("My routes (%d)" % user_paths.size(), Vector2(140, 32))
+	var shipped_tab := _make_flat_button("Shipped (%d)" % shipped_count, Vector2(140, 32))
 	tabs.add_child(user_tab)
-	tabs.add_child(builtin_tab)
+	tabs.add_child(shipped_tab)
 
 	# ── Scrollable list ─────────────────────────────────────────────────────
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.custom_minimum_size = Vector2(0, 280)
+	scroll.custom_minimum_size = Vector2(0, 300)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	vbox.add_child(scroll)
 
 	var list_vbox := VBoxContainer.new()
-	list_vbox.add_theme_constant_override("separation", 4)
+	list_vbox.add_theme_constant_override("separation", 6)
 	list_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list_vbox)
 
-	# ── Populate helper ─────────────────────────────────────────────────────
+	var clear_list := func():
+		for c in list_vbox.get_children():
+			list_vbox.remove_child(c)
+			c.queue_free()
 
-	var populate_callable := func(which: String):
-		for c in list_vbox.get_children(): c.queue_free()
-		var lm := get_node_or_null("/root/LevelManager")
-		if not lm:
-			list_vbox.add_child(_label("LevelManager not available", 11, C_WARN))
-			return
-		var levels: Array
-		if which == "user":
-			levels = lm.get_user_levels()
-		else:
-			levels = lm.get_builtin_levels()
-		if levels.is_empty():
-			var msg := "You haven't saved any levels yet!" if which == "user" else "No built‑in levels found"
-			list_vbox.add_child(_label(msg, 11, C_MUTED))
-			if which == "user":
-				var hint := _label("  Create a route, then press Save", 10, C_MUTED)
-				hint.add_theme_color_override("font_color", Color(C_MUTED.r, C_MUTED.g, C_MUTED.b, 0.6))
-				list_vbox.add_child(hint)
-			return
-		for lvl in levels:
-			var row := _build_level_row(lvl, which == "user")
-			list_vbox.add_child(row)
-
-	user_tab.pressed.connect(func():
+	var show_user := func():
+		clear_list.call()
 		user_tab.add_theme_color_override("font_color", C_ACCENT)
-		builtin_tab.add_theme_color_override("font_color", Color(1,1,1))
-		populate_callable.call("user")
-	)
-	builtin_tab.pressed.connect(func():
-		builtin_tab.add_theme_color_override("font_color", C_ACCENT)
-		user_tab.add_theme_color_override("font_color", Color(1,1,1))
-		populate_callable.call("builtin")
-	)
+		shipped_tab.add_theme_color_override("font_color", C_TEXT)
+		if user_paths.is_empty():
+			list_vbox.add_child(_empty_state("No saved routes yet",
+				"Build a route, then press Save — saved routes show up here."))
+			return
+		for p in user_paths:
+			list_vbox.add_child(_build_level_row(String(p), true))
 
-	# Show user levels first
-	user_tab.add_theme_color_override("font_color", C_ACCENT)
-	populate_callable.call("user")
+	var show_shipped := func():
+		clear_list.call()
+		shipped_tab.add_theme_color_override("font_color", C_ACCENT)
+		user_tab.add_theme_color_override("font_color", C_TEXT)
+		if groups.is_empty():
+			list_vbox.add_child(_empty_state("No shipped routes found",
+				"The content catalogue in data/collections.json is empty."))
+			return
+		for g in groups:
+			var head := _label(String(g["title"]).to_upper(), FS_MICRO, C_ACCENT)
+			head.custom_minimum_size.y = 24
+			head.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+			list_vbox.add_child(head)
+			for p in (g["paths"] as Array):
+				list_vbox.add_child(_build_level_row(String(p), false))
+
+	user_tab.pressed.connect(show_user)
+	shipped_tab.pressed.connect(show_shipped)
+
+	# Saved routes first: it is the list an author is most likely to want.
+	show_user.call()
 
 
-func _build_level_row(lvl, is_user: bool) -> PanelContainer:
-	"""One row in the level browser list."""
+## Every saved user route, as absolute paths.
+func _user_level_paths() -> Array:
+	var paths: Array = []
+	var lm := get_node_or_null("/root/LevelManager")
+	if lm:
+		for lvl in lm.get_user_levels():
+			paths.append(String(lvl.path))
+	return paths
+
+
+## Shipped routes grouped by collection, read straight from the content
+## catalogue (the same file GameState loads) plus the weekly rotation. Groups
+## with no routes are dropped, so a removed collection cannot leave a shell.
+func _shipped_route_groups() -> Array:
+	var groups: Array = []
+	var catalog: Dictionary = {}
+	if FileAccess.file_exists(COLLECTIONS_PATH):
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string(COLLECTIONS_PATH))
+		if parsed is Dictionary:
+			catalog = parsed
+	for raw in catalog.get("collections", []):
+		if not raw is Dictionary:
+			continue
+		var def: Dictionary = raw
+		var paths: Array = []
+		if def.has("levels") and def["levels"] is Array:
+			for p in def["levels"]:
+				if FileAccess.file_exists(String(p)):
+					paths.append(String(p))
+		else:
+			var level_dir := String(def.get("level_dir", ""))
+			if not level_dir.is_empty():
+				var dir := DirAccess.open(LEVELS_ROOT + level_dir + "/")
+				if dir:
+					dir.list_dir_begin()
+					var f := dir.get_next()
+					while f != "":
+						if not dir.current_is_dir() and (f.ends_with(".json") or f.ends_with(".climb")):
+							paths.append(LEVELS_ROOT + level_dir + "/" + f)
+						f = dir.get_next()
+					dir.list_dir_end()
+		paths.sort()
+		if not paths.is_empty():
+			groups.append({"title": String(def.get("name", def.get("id", "Routes"))), "paths": paths})
+	var weekly: Array = []
+	var dir := DirAccess.open(WEEKLY_LEVELS_DIR)
+	if dir:
+		dir.list_dir_begin()
+		var f := dir.get_next()
+		while f != "":
+			if not dir.current_is_dir() and (f.ends_with(".json") or f.ends_with(".climb")):
+				weekly.append(WEEKLY_LEVELS_DIR + f)
+			f = dir.get_next()
+		dir.list_dir_end()
+	weekly.sort()
+	if not weekly.is_empty():
+		groups.append({"title": "Weekly challenge", "paths": weekly})
+	return groups
+
+
+func _empty_state(title: String, hint: String) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	box.add_child(_label(title, FS_SMALL, C_TEXT))
+	var hint_lbl := _label(hint, FS_MICRO, C_MUTED)
+	hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(hint_lbl)
+	return box
+
+
+## One route in the browser: name, meta line, Open (+ Delete when saved).
+func _build_level_row(path: String, is_user: bool) -> PanelContainer:
+	var name_str := path.get_file().get_basename().replace("_", " ").capitalize()
+	var grade_str := ""
+	var disc_str := ""
+	var env_str := ""
+	var hold_count := 0
+	if FileAccess.file_exists(path):
+		var file := FileAccess.open(path, FileAccess.READ)
+		if file:
+			var j := JSON.new()
+			if j.parse(file.get_as_text()) == OK and j.data is Dictionary:
+				var d: Dictionary = j.data
+				name_str = String(d.get("name", name_str))
+				grade_str = String(d.get("grade", ""))
+				disc_str = String(d.get("discipline", ""))
+				env_str = String(d.get("environment", ""))
+				hold_count = (d.get("holds", []) as Array).size()
+			file.close()
+
 	var card := PanelContainer.new()
 	var csty := StyleBoxFlat.new()
-	csty.bg_color = Color(C_SURFACE.r, C_SURFACE.g, C_SURFACE.b, 0.40)
+	csty.bg_color = Color(C_SURFACE.r, C_SURFACE.g, C_SURFACE.b, 0.55)
 	csty.set_border_width_all(1); csty.border_color = C_BORDER
-	csty.set_corner_radius_all(4)
+	csty.set_corner_radius_all(R_CARD)
 	card.add_theme_stylebox_override("panel", csty)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
-	var hbox := HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 10)
 	var mrg := MarginContainer.new()
 	for s in ["margin_left","margin_right","margin_top","margin_bottom"]:
-		mrg.add_theme_constant_override(s, 8)
+		mrg.add_theme_constant_override(s, 10)
 	card.add_child(mrg)
+
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 12)
 	mrg.add_child(hbox)
 
-	# Try loading metadata
-	var name_str: String = lvl.name
-	var grade_str: String = "—"
-	var disc_str: String = ""
-	var env_str: String = ""
-	if lvl.path and FileAccess.file_exists(lvl.path):
-		var file := FileAccess.open(lvl.path, FileAccess.READ)
-		if file:
-			var j := JSON.new()
-			if j.parse(file.get_as_text()) == OK:
-				var d: Dictionary = j.data
-				name_str = d.get("name", lvl.name) as String
-				grade_str = d.get("grade", "—") as String
-				disc_str = d.get("discipline", "") as String
-				env_str = d.get("environment", "") as String
-
-	# Info column
 	var info_vbox := VBoxContainer.new()
+	info_vbox.add_theme_constant_override("separation", 2)
 	info_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hbox.add_child(info_vbox)
 
-	var name_lbl := _label(name_str, 12, C_TEXT)
+	var name_lbl := _label(name_str, FS_SMALL, C_TEXT)
 	name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info_vbox.add_child(name_lbl)
 
 	var meta_parts: Array[String] = []
-	meta_parts.append("Grade: " + grade_str)
-	if disc_str:  meta_parts.append(disc_str.capitalize())
-	if env_str:   meta_parts.append(env_str.capitalize())
-	meta_parts.append(str(lvl.hold_count) + " holds")
-	var meta_lbl := _label("   ·   ".join(meta_parts), 9, C_MUTED)
-	info_vbox.add_child(meta_lbl)
+	if grade_str != "":   meta_parts.append(grade_str)
+	if disc_str != "":    meta_parts.append(disc_str.capitalize())
+	if env_str != "":     meta_parts.append(env_str.capitalize())
+	meta_parts.append("%d holds" % hold_count)
+	info_vbox.add_child(_label("  ·  ".join(meta_parts), FS_MICRO, C_MUTED))
 
-	# Badge for user levels
-	if is_user:
-		var badge := _label("user", 8, Color(0.40, 0.70, 0.40, 0.70))
-		info_vbox.add_child(badge)
+	var btn_col := VBoxContainer.new()
+	btn_col.add_theme_constant_override("separation", 6)
+	btn_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hbox.add_child(btn_col)
 
-	# Action buttons
-	var btn_vbox := VBoxContainer.new()
-	btn_vbox.add_theme_constant_override("separation", 4)
-	btn_vbox.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hbox.add_child(btn_vbox)
-
-	var open_btn := _make_flat_button("Open", Vector2(64, 24))
-	var path_copy = lvl.path
+	var path_copy := path
+	var open_btn := _make_flat_button("Open", Vector2(72, 28))
 	open_btn.pressed.connect(func():
 		_close_level_browser()
 		_load_level_from_file(path_copy)
 	)
-	btn_vbox.add_child(open_btn)
+	btn_col.add_child(open_btn)
 
 	if is_user:
-		var del_btn := _make_flat_button("Del", Vector2(64, 24))
-		del_btn.add_theme_color_override("font_color", C_WARN)
-		del_btn.add_theme_color_override("font_hover_color", C_WARN)
-		var path_copy2 = lvl.path
-		del_btn.pressed.connect(func():
+		var delete_btn := _make_flat_button("Delete", Vector2(72, 28))
+		delete_btn.add_theme_color_override("font_color", C_WARN)
+		delete_btn.add_theme_color_override("font_hover_color", C_WARN)
+		var path_copy2 := path
+		var display_name := name_str
+		delete_btn.pressed.connect(func():
 			_close_level_browser()
-			_show_confirm_dialog("Delete \"" + name_str + "\"? This cannot be undone.", func():
+			_show_confirm_dialog("Delete \"%s\"? This cannot be undone." % display_name, func():
 				var lm := get_node_or_null("/root/LevelManager")
 				if lm and lm.has_method("delete_user_level"):
 					var lvi = lm.get_level_by_path(path_copy2)
-					if lvi: lm.delete_user_level(lvi)
-					# If this was the current level, reset
+					if lvi:
+						lm.delete_user_level(lvi)
 					if current_file_path == path_copy2:
 						current_file_path = ""
 						current_file_name = ""
-					_notify("Deleted: " + name_str)
+						_update_title_bar()
+					_notify("Deleted: " + display_name)
 					_sfx(0.6)
 			)
 		)
-		btn_vbox.add_child(del_btn)
+		btn_col.add_child(delete_btn)
 
 	return card
 
@@ -2622,14 +2841,22 @@ func _load_level_from_file(path: String) -> bool:
 	if "wall_polygon" in data and wall and wall.has_method("set_polygon_data"):
 		wall.set_polygon_data(data["wall_polygon"])
 
-	current_file_path = path
-	current_file_name = path.get_file().get_basename()
+	# A shipped route is opened as a copy: clearing the save path sends the
+	# next Save through the name dialog into user://levels instead of writing
+	# back over res://data/levels/.
+	var is_shipped := path.begins_with("res://")
+	var loaded_name := String(data.get("name", path.get_file().get_basename()))
+	current_file_path = "" if is_shipped else path
+	current_file_name = loaded_name if is_shipped else path.get_file().get_basename()
 	_suppress_dirty = false
 	is_dirty = false
 	update_wall_bounds()
 	_update_title_bar()
 	_sfx(1.25)
-	_notify("Loaded: " + current_file_name)
+	if is_shipped:
+		_notify("Shipped route opened as a copy — Save gives it a name")
+	else:
+		_notify("Loaded: " + current_file_name)
 	return true
 
 
@@ -2651,11 +2878,7 @@ func _show_confirm_dialog(msg: String, on_confirm: Callable):
 	panel.custom_minimum_size = Vector2(380, 160)
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.position = Vector2(-190, -80)
-	var sty := StyleBoxFlat.new()
-	sty.bg_color = Color(0.10, 0.10, 0.12, 0.98)
-	sty.set_border_width_all(1); sty.border_color = C_BORDER
-	sty.set_corner_radius_all(6)
-	panel.add_theme_stylebox_override("panel", sty)
+	panel.add_theme_stylebox_override("panel", _panel_style())
 	ui_layer.add_child(panel)
 
 	var margin := MarginContainer.new()
@@ -2667,7 +2890,7 @@ func _show_confirm_dialog(msg: String, on_confirm: Callable):
 	vbox.add_theme_constant_override("separation", 16)
 	margin.add_child(vbox)
 
-	var msg_lbl := _label(msg, 11, C_TEXT)
+	var msg_lbl := _label(msg, FS_SMALL, C_TEXT)
 	msg_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(msg_lbl)
 
@@ -2804,7 +3027,7 @@ func _draw():
 	var is_night = current_weather < WEATHER_NAMES.size() and WEATHER_NAMES[current_weather] == "Night"
 	var grid_col  = Color(0.60,0.60,0.70,0.50) if is_night else Color(0.42,0.42,0.48,0.30)
 	var major_col = Color(0.62,0.66,0.76,0.55) if is_night else Color(0.46,0.47,0.55,0.38)
-	var bdr_col   = Color(0.55,0.75,1.00,0.65) if is_night else C_BORDER
+	var bdr_col   = Color(0.55,0.75,1.00,0.65) if is_night else Color(1.0, 1.0, 1.0, 0.22)
 
 	draw_rect(Rect2(CANVAS_MIN_X, CANVAS_MIN_Y,
 		CANVAS_MAX_X-CANVAS_MIN_X, CANVAS_MAX_Y-CANVAS_MIN_Y), bdr_col, false, 2.0)
@@ -2891,8 +3114,8 @@ func _notify(text: String, is_error: bool = false):
 
 	# Minimal card-style toast: dark translucent panel, coloured edge/text only.
 	var toast = PanelContainer.new(); toast.name = "Toast"
-	toast.custom_minimum_size = Vector2(380, 40)
-	toast.position = Vector2(get_viewport_rect().size.x/2.0 - 190.0, ui_bottom)
+	toast.custom_minimum_size = Vector2(460, 40)
+	toast.position = Vector2(get_viewport_rect().size.x/2.0 - 230.0, ui_bottom)
 	var sty = StyleBoxFlat.new()
 	sty.bg_color = Color(0.16, 0.09, 0.09, 0.97) if is_error else Color(0.07, 0.11, 0.08, 0.97)
 	sty.set_border_width_all(1)
@@ -2912,7 +3135,8 @@ func _notify(text: String, is_error: bool = false):
 	lbl.vertical_alignment   = VERTICAL_ALIGNMENT_CENTER
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl.size_flags_vertical   = Control.SIZE_EXPAND_FILL
-	lbl.add_theme_font_size_override("font_size", 11)
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.add_theme_font_size_override("font_size", FS_SMALL)
 	lbl.add_theme_color_override("font_color", Color(1.0, 0.72, 0.68) if is_error else Color(0.82, 0.95, 0.85))
 	margin.add_child(lbl)
 	ui_layer.add_child(toast)
@@ -2941,6 +3165,17 @@ func _label(text: String, size: int, color: Color) -> Label:
 	l.add_theme_color_override("font_color", color)
 	return l
 
+## Shared card style for the drawer, side panels and dialogs.
+func _panel_style(alpha: float = 0.98) -> StyleBoxFlat:
+	var sty := StyleBoxFlat.new()
+	sty.bg_color = Color(C_BG.r, C_BG.g, C_BG.b, alpha)
+	sty.set_border_width_all(1)
+	sty.border_color = C_BORDER
+	sty.set_corner_radius_all(R_PANEL)
+	sty.shadow_color = Color(0, 0, 0, 0.35)
+	sty.shadow_size = 10
+	return sty
+
 func _hsep() -> HSeparator:
 	var s = HSeparator.new()
 	s.add_theme_color_override("color", C_BORDER)
@@ -2953,37 +3188,43 @@ func _bar_sep(parent: HBoxContainer):
 func _style_line_edit(le: LineEdit):
 	var n = StyleBoxFlat.new()
 	n.bg_color = C_SURFACE; n.set_border_width_all(1); n.border_color = C_BORDER
-	n.set_corner_radius_all(3)
+	n.set_corner_radius_all(R_INPUT)
 	le.add_theme_stylebox_override("normal", n)
-	le.add_theme_font_size_override("font_size", 11)
+	le.add_theme_font_size_override("font_size", FS_SMALL)
 	le.add_theme_color_override("font_color", C_TEXT)
-	le.add_theme_color_override("placeholder_font_color", Color(0.50, 0.50, 0.56))
+	le.add_theme_color_override("placeholder_font_color", C_MUTED)
 
 func _make_option_button(min_w: int) -> OptionButton:
 	var ob = OptionButton.new(); ob.custom_minimum_size = Vector2(min_w, 30)
 	_style_option_button(ob); return ob
 
 func _style_option_button(ob: OptionButton):
-	ob.add_theme_font_size_override("font_size", 11)
+	ob.add_theme_font_size_override("font_size", FS_SMALL)
 	ob.add_theme_constant_override("arrow_margin", 6)
 	ob.add_theme_color_override("font_color", C_TEXT)
 	var n = StyleBoxFlat.new()
 	n.bg_color = C_SURFACE; n.set_border_width_all(1); n.border_color = C_BORDER
-	n.set_corner_radius_all(3); ob.add_theme_stylebox_override("normal", n)
+	n.set_corner_radius_all(R_INPUT); ob.add_theme_stylebox_override("normal", n)
+	var h := n.duplicate() as StyleBoxFlat
+	h.bg_color = Color(0.18, 0.18, 0.22, 0.90); h.border_color = C_ACCENT
+	ob.add_theme_stylebox_override("hover", h)
+	var p := h.duplicate() as StyleBoxFlat
+	p.bg_color = C_SURFACE
+	ob.add_theme_stylebox_override("pressed", p)
 
 func _make_action_button(text: String, color: Color, cb: Callable) -> Button:
 	var btn = Button.new(); btn.text = text; btn.focus_mode = Control.FOCUS_NONE
 	btn.custom_minimum_size = Vector2(0, 38)
-	btn.add_theme_font_size_override("font_size", 12)
+	btn.add_theme_font_size_override("font_size", FS_SMALL)
 	btn.add_theme_color_override("font_color", color)
 	btn.add_theme_color_override("font_hover_color", color.lightened(0.25))
 	var n = StyleBoxFlat.new(); n.bg_color = C_SURFACE
-	n.set_border_width_all(1); n.border_color = C_BORDER; n.set_corner_radius_all(4)
+	n.set_border_width_all(1); n.border_color = C_BORDER; n.set_corner_radius_all(R_CARD)
 	btn.add_theme_stylebox_override("normal", n)
 	var h = StyleBoxFlat.new(); h.bg_color = Color(C_SURFACE.r+0.07,C_SURFACE.g+0.07,C_SURFACE.b+0.07)
 	h.content_margin_left = 12.0; h.content_margin_right = 12.0
 	h.content_margin_top = 6.0; h.content_margin_bottom = 6.0
-	h.set_border_width_all(1); h.border_color = color; h.set_corner_radius_all(4)
+	h.set_border_width_all(1); h.border_color = color; h.set_corner_radius_all(R_CARD)
 	btn.add_theme_stylebox_override("hover", h)
 	var p = h.duplicate(); p.bg_color = Color(C_SURFACE.r+0.03,C_SURFACE.g+0.03,C_SURFACE.b+0.03)
 	btn.add_theme_stylebox_override("pressed", p)
@@ -2991,13 +3232,13 @@ func _make_action_button(text: String, color: Color, cb: Callable) -> Button:
 
 func _make_flat_button(text: String, min_size: Vector2) -> Button:
 	var btn = Button.new(); btn.text = text; btn.custom_minimum_size = min_size
-	btn.focus_mode = Control.FOCUS_NONE; btn.add_theme_font_size_override("font_size", 11)
+	btn.focus_mode = Control.FOCUS_NONE; btn.add_theme_font_size_override("font_size", FS_SMALL)
 	btn.add_theme_color_override("font_hover_color", C_ACCENT.lightened(0.3))
 	var n = StyleBoxFlat.new(); n.bg_color = C_SURFACE
-	n.set_border_width_all(1); n.border_color = C_BORDER; n.set_corner_radius_all(4)
+	n.set_border_width_all(1); n.border_color = C_BORDER; n.set_corner_radius_all(R_CARD)
 	btn.add_theme_stylebox_override("normal", n)
 	var h = StyleBoxFlat.new(); h.bg_color = Color(C_SURFACE.r+0.07,C_SURFACE.g+0.07,C_SURFACE.b+0.07)
-	h.set_border_width_all(1); h.border_color = C_ACCENT; h.set_corner_radius_all(4)
+	h.set_border_width_all(1); h.border_color = C_ACCENT; h.set_corner_radius_all(R_CARD)
 	btn.add_theme_stylebox_override("hover", h)
 	var p = h.duplicate(); p.bg_color = Color(C_SURFACE.r+0.03,C_SURFACE.g+0.03,C_SURFACE.b+0.03)
 	btn.add_theme_stylebox_override("pressed", p)
@@ -3005,13 +3246,15 @@ func _make_flat_button(text: String, min_size: Vector2) -> Button:
 
 func _drawer_col(parent: HBoxContainer, title: String) -> VBoxContainer:
 	var col = VBoxContainer.new(); col.add_theme_constant_override("separation", 8); parent.add_child(col)
-	var t = _label(title, 9, C_MUTED); col.add_child(t); return col
+	var t = _label(title, FS_MICRO, C_ACCENT); col.add_child(t); return col
 
 func _drawer_row(parent: VBoxContainer, lbl_text: String) -> HBoxContainer:
 	var hb = HBoxContainer.new(); hb.add_theme_constant_override("separation", 10); parent.add_child(hb)
-	var l = _label(lbl_text + ":", 10, C_MUTED); l.custom_minimum_size = Vector2(60, 0); hb.add_child(l)
+	var l = _label(lbl_text + ":", FS_SMALL, C_MUTED); l.custom_minimum_size = Vector2(64, 0)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hb.add_child(l)
 	return hb
 
 func _drawer_vsep(parent: HBoxContainer):
 	var s = ColorRect.new(); s.color = C_BORDER
-	s.custom_minimum_size = Vector2(1, 110); parent.add_child(s)
+	s.custom_minimum_size = Vector2(1, 150); parent.add_child(s)
