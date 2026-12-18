@@ -1,7 +1,7 @@
 # Climbing Simplified
 
 A minimalist, physics-based climbing puzzle game for desktop, built in **Godot 4.5**.
-Four limbs, hand-rolled spring physics, nine hold behaviours and a procedural
+Four limbs, hand-rolled spring physics, four hold modifiers and a procedural
 weather system. Shipping on Steam (App ID `4484650`).
 
 ---
@@ -115,7 +115,7 @@ it uses, and its unlock requirement:
   "order": 0,
   "environment": "gym",
   "level_dir": "tutorial",
-  "target_levels": 14,
+  "target_levels": 12,
   "grade_range": { "v": ["VB", "V4"], "yds": ["5.5", "5.10"] },
   "mechanics": ["falling"],
   "icon": "res://assets/images/collections/intro-gym.svg",
@@ -176,11 +176,6 @@ a `HoldModifierBase` subclass attached to the hold node.
 | `undercling` | Feet-dependent behaviour, auto-attached | — |
 | `soft_hold` | Limited uses — each grab consumes one | — |
 | `moving` | Travels between two points, optionally pausing | — |
-| `switching` | Cycles solid ↔ unavailable; releases limbs when off | — |
-| `hidden` | Invisible and ungrabbable until the climber is close | — |
-| `slippery` | Multiplies pressure, blocks rest, slips after too long | — |
-| `hot` | Pressure cost ramps the longer you hold on; cools when released | — |
-| `fragile` | Breaks under sustained grip force, dropping the limb | — |
 
 Only `falling` is exercised by shipped routes. The rest are implemented and
 validated, so a new collection can turn them on with level JSON alone.
@@ -190,11 +185,7 @@ validated, so a new collection can turn them on with level JSON alone.
 `ClimbingHold.get_state_pressure()` and `get_recovery_rate()` both pass their
 result through `_chain_modifiers()`, which applies every attached modifier's
 `modify_pressure()` / `modify_recovery()` **in child order**. This is the only
-composition point, so `slippery` + `hot` + `fragile` on one hold stack
-predictably.
-
-`fragile` is the one modifier that reads *force* rather than adding pressure; it
-calls `Character.get_limb_pressure()`.
+composition point, so modifiers on one hold stack predictably.
 
 ### Adding a modifier
 
@@ -210,20 +201,19 @@ calls `Character.get_limb_pressure()`.
 `WeatherModifier` draws everything procedurally in `_draw()` — no particles or
 sprite nodes. Indices in level JSON:
 
-| 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
-|---|---|---|---|---|---|---|---|
-| None | Rain | Night/Dark | Snow | Lightning | Fog | Hail | Sandstorm |
+| 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| None | Rain | Snow | Lightning | Fog | Hail | Sandstorm |
 
 Weather is **one per level** (a single index), so a route cannot combine rain
-and hail simultaneously.
+and hail simultaneously. Wind stays in the weather code at index 7 but is
+reserved for Phase 2.
 
 ## Environments
 
-Defined once in `EnvironmentConfig.ENVIRONMENTS` (wall colour, background,
-bolt holes, hold sprite suffix). Configured: Gym, Granite, Sandstone, Building,
-Ice, Deep Water Solo, Wood Gym, Cave, Mountaineering, Desert, Jungle, Big Wall,
-plus Menu Sunset. Only Gym currently ships a collection; the rest are ready for
-new routes without code changes.
+`EnvironmentConfig` defines five playable environments: Gym, Granite, Sandstone,
+Ice and Building. `Menu Sunset` exists for the main menu only. Only Gym currently
+ships a collection.
 
 ---
 
@@ -256,11 +246,10 @@ All four limb keys are rebindable in Settings.
 The engineering roadmap is complete; content authoring is not.
 
 - **Gym is the only shipped collection.** `collections.json` lists one
-  collection — Gym, 14 routes — and `data/levels/` holds those plus the weekly
-  challenge routes. Routes are authored in the editor; adding a collection back
-  is a JSON entry plus level files, with no script changes.
-- **The other environments are configured but carry no content.**
-  `EnvironmentConfig` still defines every environment and its hold sprite set,
-  so new routes can use them immediately.
+  collection — Gym, 12 routes — and `data/levels/` holds those plus two weekly
+  challenge routes. Routes are authored in the internal editor; the public
+  editor menu entry is removed for release.
+- **The other four playable environments carry no content yet.** Sandstone,
+  Ice and Building are configured and waiting for their art and routes.
 - **`export/` and `extension_api.json` are generated** and are now gitignored.
   They were untracked from the index; commit that removal.

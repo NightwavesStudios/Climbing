@@ -12,7 +12,6 @@ const ALL_REBINDABLE_ACTIONS: Array[String] = [
 	"select_left_foot",
 	"select_right_foot",
 	"restart",
-	"project_mode",
 	"route_view",
 	"ui_cancel",
 ]
@@ -24,7 +23,6 @@ const ACTION_LABELS: Dictionary = {
 	"select_left_foot": "Left Foot",
 	"select_right_foot": "Right Foot",
 	"restart": "Restart Climb",
-	"project_mode": "Project Mode (P)",
 	"route_view": "Route View (Tab)",
 	"ui_cancel": "Pause / Cancel",
 }

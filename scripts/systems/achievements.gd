@@ -12,8 +12,6 @@ const WEEKLY_LEVEL   := "WEEKLY_LEVEL"
 # const ON_REAL_ROCK   := "ON_REAL_ROCK"  # reserved for full game
 const LOOSE_ROCK     := "LOOSE_ROCK"
 const GRAVITY_CHECK  := "GRAVITY_CHECK"
-const SPEED_DEMON    := "SPEED_DEMON"
-const PHOTO_FINISH   := "PHOTO_FINISH"
 const ROPE_GUN       := "ROPE_GUN"
 
 # ── Thresholds ────────────────────────────────────────────────────────────
@@ -90,21 +88,6 @@ func check_gravity_check() -> void:
 	if total >= FALL_THRESHOLD:
 		setAchievement(GRAVITY_CHECK)
 
-## Called when a speed climb is completed.
-## time_remaining: how many seconds were left on the timer.
-## time_limit:     the total time limit for the route.
-func check_speed_demon(time_remaining: float, time_limit: float) -> void:
-	if time_limit <= 0.0:
-		return
-	var fraction_left := time_remaining / time_limit
-	if fraction_left >= 0.5:
-		setAchievement(SPEED_DEMON)
-
-## Called when a speed climb is completed.
-## time_remaining: how many seconds were left on the timer.
-func check_photo_finish(time_remaining: float) -> void:
-	if time_remaining >= 0.0 and time_remaining < 3.0:
-		setAchievement(PHOTO_FINISH)
 
 ## Called when a roped climb is completed.
 func check_rope_gun() -> void:

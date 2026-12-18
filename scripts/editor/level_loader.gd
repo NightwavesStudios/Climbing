@@ -14,7 +14,6 @@ var current_level_environment: String = "gym"
 
 # Discipline metadata
 var current_level_discipline: String  = "bouldering"
-var speed_time_limit: float           = 60.0
 var rope_belayer_position: Vector2    = Vector2.ZERO
 
 # Custom spawn hold (set via "custom_spawn": true in JSON).
@@ -152,9 +151,6 @@ func load_level(path: String) -> bool:
 	current_level_environment = level_data.get("environment", "gym")
 	current_level_discipline  = level_data.get("discipline",  "bouldering")
 
-	speed_time_limit = float(level_data.get("speed_time_limit", 60.0))
-	print("LevelLoader: speed_time_limit = ", speed_time_limit, " s  (discipline: ", current_level_discipline, ")")
-
 	if "belayer_position" in level_data:
 		var bd = level_data.belayer_position
 		rope_belayer_position = Vector2(bd.get("x", 0), bd.get("y", 0))
@@ -165,9 +161,7 @@ func load_level(path: String) -> bool:
 	set_environment_from_string(current_level_environment)
 
 	print("Discipline: " + current_level_discipline)
-	if current_level_discipline == "speed":
-		print("  Time limit: " + str(speed_time_limit) + " seconds")
-	elif current_level_discipline == "roped":
+	if current_level_discipline == "roped":
 		print("  Belayer position: " + str(rope_belayer_position))
 
 	await get_tree().process_frame
@@ -266,9 +260,7 @@ func load_level(path: String) -> bool:
 		print("  Name: " + current_level_name + " (" + current_level_grade + ")")
 	print("  Environment: " + current_level_environment)
 	print("  Discipline:  " + current_level_discipline)
-	if current_level_discipline == "speed":
-		print("    Time limit: " + str(speed_time_limit) + "s")
-	elif current_level_discipline == "roped":
+	if current_level_discipline == "roped":
 		print("    Belayer at: " + str(rope_belayer_position))
 	print("  Holds: " + str(level_data.holds.size()))
 	if "crashpads" in level_data:
@@ -669,9 +661,6 @@ func get_crashpad_count() -> int:
 func get_discipline() -> String:
 	return current_level_discipline
 
-func get_speed_time_limit() -> float:
-	return speed_time_limit
-
 func get_belayer_position() -> Vector2:
 	return rope_belayer_position
 
@@ -680,9 +669,6 @@ func is_bouldering() -> bool:
 
 func is_roped() -> bool:
 	return current_level_discipline == "roped"
-
-func is_speed() -> bool:
-	return current_level_discipline == "speed"
 
 func unload_level() -> void:
 	# Free holds and crashpads

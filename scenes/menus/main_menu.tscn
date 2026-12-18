@@ -50,12 +50,6 @@ disabled = true
 text = "Community"
 script = ExtResource("5_imvie")
 
-[node name="LevelEditor" type="Button" parent="CanvasLayer/Buttons"]
-layout_mode = 2
-disabled = true
-text = "Level Editor"
-script = ExtResource("5_imvie")
-
 [node name="Settings" type="Button" parent="CanvasLayer/Buttons"]
 layout_mode = 2
 text = "Settings"
@@ -140,7 +134,6 @@ text = "Got it"
 
 [connection signal="pressed" from="CanvasLayer/Buttons/Story" to="." method="_on_play_pressed"]
 [connection signal="pressed" from="CanvasLayer/Buttons/Weekly" to="." method="_on_weekly_pressed"]
-[connection signal="pressed" from="CanvasLayer/Buttons/LevelEditor" to="." method="_on_level_maker_pressed"]
 [connection signal="pressed" from="CanvasLayer/Buttons/Settings" to="." method="_on_settings_pressed"]
 [connection signal="pressed" from="CanvasLayer/Buttons/Quit" to="." method="_on_quit_pressed"]
 [connection signal="pressed" from="Discord" to="." method="_on_discord_pressed"]

@@ -30,8 +30,8 @@ func _setup_ui() -> void:
 
 	var viewport_size := get_viewport().get_visible_rect().size
 
-	# Same widget as SpeedTimer: these two never appear together, so they should
-	# read as one timer rather than two different clocks.
+	# Shared timer widget: only the weekly challenge uses this timer now, so it
+	# reads as one timer rather than two different clocks.
 	background_panel = PanelContainer.new()
 	background_panel.position = Vector2((viewport_size.x - 200) / 2, 20)
 	background_panel.custom_minimum_size = Vector2(200, 80)

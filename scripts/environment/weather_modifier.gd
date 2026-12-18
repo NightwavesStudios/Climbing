@@ -5,7 +5,6 @@ class_name WeatherModifier
 enum WeatherType {
 	NONE,
 	RAIN,
-	NIGHT,
 	SNOW,
 	LIGHTNING,
 	FOG,
@@ -40,23 +39,6 @@ var rain_sky_horizon  := Color(0.28, 0.30, 0.36)
 var rain_cloud_color  := Color(0.30, 0.32, 0.38, 1.0)
 var rain_cloud_shadow := Color(0.18, 0.20, 0.26)
 var rain_fog_color    := Color(0.22, 0.24, 0.30, 0.28)
-
-# ── Night parameters ───────────────────────────────────────────────────────────
-var night_darkness_alpha := 0.94
-var night_dark_color     := Color(0.02, 0.02, 0.06)
-
-var night_lamp_energy    := 2.2
-var night_lamp_range     := 300.0
-var night_lamp_color     := Color(1.00, 0.95, 0.78)
-var night_ambient_energy := 0.18
-var night_ambient_range  := 80.0
-var night_ambient_color  := Color(0.55, 0.65, 1.00)
-
-var night_sky_top      := Color(0.02, 0.02, 0.06)
-var night_sky_horizon  := Color(0.06, 0.06, 0.12)
-var night_cloud_color  := Color(0.08, 0.08, 0.14, 1.0)
-var night_cloud_shadow := Color(0.02, 0.02, 0.05)
-var night_fog_color    := Color(0.04, 0.04, 0.08, 0.12)
 
 # ── Snow parameters ────────────────────────────────────────────────────────────
 var snow_density        := 800
@@ -175,18 +157,6 @@ var wind_sky_horizon  := Color(0.68, 0.72, 0.78)
 var wind_cloud_color  := Color(0.72, 0.74, 0.78, 0.70)
 var wind_cloud_shadow := Color(0.48, 0.50, 0.54)
 var wind_fog_sky      := Color(0.64, 0.68, 0.72, 0.18)
-
-# ── Player tracking ────────────────────────────────────────────────────────────
-var _player_head_world: Vector2 = Vector2.ZERO
-var _lamp_target_world: Vector2 = Vector2.ZERO
-var _has_player: bool = false
-
-var _lamp_dir_smooth: Vector2 = Vector2(0.0, 1.0)
-const LAMP_DIR_LERP := 10.0
-
-# ── PointLight2D nodes ────────────────────────────────────────────────────────
-var _headlamp:      PointLight2D = null
-var _ambient_light: PointLight2D = null
 
 # ── Shared internal state ─────────────────────────────────────────────────────
 var _time:       float = 0.0
@@ -324,7 +294,6 @@ func _ready() -> void:
 	_drop_rng.randomize()
 	_cache_player_nodes()
 	_setup_audio()
-	_setup_lights()
 	_setup_particle_textures()
 	_setup_lightning_audio()
 	set_weather(weather)
@@ -361,40 +330,6 @@ func _setup_lightning_audio() -> void:
 	_lightning_audio.bus       = "Master"
 	_lightning_audio.volume_db = -2.0
 
-func _setup_lights() -> void:
-	_headlamp = PointLight2D.new()
-	_headlamp.name           = "Headlamp"
-	_headlamp.texture        = _make_radial_texture(256)
-	_headlamp.texture_scale  = _range_to_texture_scale(night_lamp_range, 256)
-	_headlamp.color          = night_lamp_color
-	_headlamp.energy         = 0.0
-	_headlamp.enabled        = false
-	_headlamp.shadow_enabled = false
-	add_child(_headlamp)
-
-	_ambient_light = PointLight2D.new()
-	_ambient_light.name          = "AmbientGlow"
-	_ambient_light.texture       = _make_radial_texture(128)
-	_ambient_light.texture_scale = _range_to_texture_scale(night_ambient_range, 128)
-	_ambient_light.color         = night_ambient_color
-	_ambient_light.energy        = 0.0
-	_ambient_light.enabled       = false
-	add_child(_ambient_light)
-
-func _make_radial_texture(size: int) -> ImageTexture:
-	var img    := Image.create(size, size, false, Image.FORMAT_RGBA8)
-	var centre := Vector2(size * 0.5, size * 0.5)
-	var radius := size * 0.5
-	for y in range(size):
-		for x in range(size):
-			var d := Vector2(x, y).distance_to(centre) / radius
-			var a  = clamp(1.0 - smoothstep(0.0, 1.0, d), 0.0, 1.0)
-			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a))
-	return ImageTexture.create_from_image(img)
-
-func _range_to_texture_scale(world_radius: float, tex_size: int) -> float:
-	return (world_radius * 2.0) / float(tex_size)
-
 func _setup_particle_textures() -> void:
 	# Pre-generate a small white circle texture for GPU-batched snowflake rendering.
 	# This avoids 800+ expensive draw_circle CPU calls each frame.
@@ -411,16 +346,6 @@ func _setup_particle_textures() -> void:
 
 	# Hail texture — slightly different shade (set at runtime)
 	_hailstone_tex = _snowflake_tex
-
-
-# =============================================================================
-# PLAYER DATA FEED
-# =============================================================================
-
-func update_player_data(head_world_pos: Vector2, limb_world_pos: Vector2) -> void:
-	_player_head_world = head_world_pos
-	_lamp_target_world = limb_world_pos
-	_has_player        = true
 
 
 # =============================================================================
@@ -476,30 +401,19 @@ func set_weather(new_weather: int) -> void:
 		WeatherType.RAIN:
 			_cache_rain_angle()
 			_init_rain()
-			_set_lights_enabled(false)
 			if _audio and _audio.stream and not _audio.playing:
 				_audio.volume_db    = -80.0
 				_audio.play()
 				_audio_fading_in    = true
 				_audio_fade_elapsed = 0.0
-		WeatherType.NIGHT:
-			_set_lights_enabled(true)
-			_blend = max(_blend, 0.001)
-			_update_night_lamp(0.0)
-			_update_night_lights()
-			if _audio and _audio.playing:
-				_audio.stop()
-			_audio_fading_in = false
 		WeatherType.SNOW:
 			_init_snow()
-			_set_lights_enabled(false)
 			if _audio and _audio.playing:
 				_audio.stop()
 			_audio_fading_in = false
 		WeatherType.LIGHTNING:
 			_cache_rain_angle()
 			_init_lightning()
-			_set_lights_enabled(false)
 			_init_rain()
 			if _audio and _audio.stream and not _audio.playing:
 				_audio.volume_db    = -80.0
@@ -508,46 +422,33 @@ func set_weather(new_weather: int) -> void:
 				_audio_fade_elapsed = 0.0
 		WeatherType.FOG:
 			_init_fog()
-			_set_lights_enabled(false)
 			if _audio and _audio.playing:
 				_audio.stop()
 			_audio_fading_in = false
 		WeatherType.HAIL:
 			_cache_hail_angle()
 			_init_hail()
-			_set_lights_enabled(false)
 			if _audio and _audio.playing:
 				_audio.stop()
 			_audio_fading_in = false
 		WeatherType.SANDSTORM:
 			_cache_sand_angle()
 			_init_sandstorm()
-			_set_lights_enabled(false)
 			if _audio and _audio.playing:
 				_audio.stop()
 			_audio_fading_in = false
 		WeatherType.WIND:
 			_cache_wind_angle()
 			_init_wind()
-			_set_lights_enabled(false)
 			if _audio and _audio.playing:
 				_audio.stop()
 			_audio_fading_in = false
 		_:  # NONE
-			_set_lights_enabled(false)
 			if _audio and _audio.playing:
 				_audio.stop()
 			_audio_fading_in = false
 
 	queue_redraw()
-
-func _set_lights_enabled(on: bool) -> void:
-	if _headlamp:
-		_headlamp.enabled = on
-		if not on: _headlamp.energy = 0.0
-	if _ambient_light:
-		_ambient_light.enabled = on
-		if not on: _ambient_light.energy = 0.0
 
 func _cache_rain_angle() -> void:
 	var deg := lightning_rain_angle_deg if weather == WeatherType.LIGHTNING else rain_angle_deg
@@ -892,9 +793,6 @@ func _process(delta: float) -> void:
 			_update_rain_audio(delta)
 			_puddle_alpha = min(_puddle_alpha + PUDDLE_RAMP_SPEED * _blend * delta, PUDDLE_MAX_ALPHA)
 			_puddle_ripple_time += delta * (0.6 + _gust_strength * 0.3)
-		WeatherType.NIGHT:
-			_update_night_lamp(delta)
-			_update_night_lights()
 		WeatherType.SNOW:
 			_update_snow(delta)
 		WeatherType.LIGHTNING:
@@ -992,8 +890,6 @@ func _compute_scene_tint() -> Color:
 	match weather:
 		WeatherType.RAIN:
 			return Color(0.08, 0.10, 0.16, t)
-		WeatherType.NIGHT:
-			return Color(0.01, 0.01, 0.04, _blend * intensity * 0.20)
 		WeatherType.SNOW:
 			return Color(0.12, 0.14, 0.18, t * 0.5)
 		WeatherType.LIGHTNING:
@@ -1211,10 +1107,6 @@ func _spawn_hail_bounce(sx: float, gy: float, drop_alpha: float, radius: float) 
 
 
 # =============================================================================
-# NIGHT PROCESS HELPERS
-# =============================================================================
-
-# =============================================================================
 # IN-PLACE CULLING HELPERS — avoids allocating new arrays every frame
 # =============================================================================
 
@@ -1244,27 +1136,6 @@ func _cull_hail_bounces(delta: float) -> int:
 	return write
 
 
-func _update_night_lamp(_delta: float) -> void:
-	var desired_dir: Vector2
-	if _has_player and _lamp_target_world != Vector2.ZERO:
-		var to_target := _lamp_target_world - _player_head_world
-		desired_dir = to_target.normalized() if to_target.length() > 2.0 else Vector2(0.0, 1.0)
-	else:
-		desired_dir = Vector2(0.0, 1.0)
-	_lamp_dir_smooth = _lamp_dir_smooth.lerp(
-		desired_dir, LAMP_DIR_LERP * get_process_delta_time()).normalized()
-
-func _update_night_lights() -> void:
-	var target_energy := night_lamp_energy * _blend * intensity
-	if _headlamp:
-		if _has_player: _headlamp.position = to_local(_player_head_world)
-		_headlamp.energy   = target_energy
-		_headlamp.rotation = _lamp_dir_smooth.angle() + PI * 0.5
-	if _ambient_light:
-		if _has_player: _ambient_light.position = to_local(_player_head_world)
-		_ambient_light.energy = night_ambient_energy * _blend * intensity
-
-
 # =============================================================================
 # DRAW DISPATCH
 # =============================================================================
@@ -1277,9 +1148,6 @@ func _draw() -> void:
 			_draw_rain_streaks()
 			_draw_splashes()
 			_draw_puddles()
-			_draw_scene_overlay()
-		WeatherType.NIGHT:
-			_draw_night_darkness()
 			_draw_scene_overlay()
 		WeatherType.SNOW:
 			_draw_snow_fog()
@@ -1316,17 +1184,6 @@ func _draw() -> void:
 			_draw_scene_overlay()
 		WeatherType.NONE:
 			pass
-
-
-# =============================================================================
-# NIGHT DRAW
-# =============================================================================
-
-func _draw_night_darkness() -> void:
-	var b := _get_draw_bounds()
-	draw_rect(Rect2(b.x, b.y, b.z, b.w),
-		Color(night_dark_color.r, night_dark_color.g, night_dark_color.b,
-			  night_darkness_alpha * _blend * intensity))
 
 
 # =============================================================================
@@ -1701,8 +1558,6 @@ func get_active_sky_override() -> Dictionary:
 	match weather:
 		WeatherType.RAIN:
 			return _build_sky_dict(rain_sky_top, rain_sky_horizon, rain_cloud_color, rain_cloud_shadow, rain_fog_color)
-		WeatherType.NIGHT:
-			return _build_sky_dict(night_sky_top, night_sky_horizon, night_cloud_color, night_cloud_shadow, night_fog_color)
 		WeatherType.SNOW:
 			return _build_sky_dict(snow_sky_top, snow_sky_horizon, snow_cloud_color, snow_cloud_shadow, snow_fog_color)
 		WeatherType.LIGHTNING:
@@ -1739,7 +1594,6 @@ func get_hold_friction_modifier() -> float:
 func get_stamina_drain_modifier() -> float:
 	match weather:
 		WeatherType.RAIN:      return lerp(1.0, 1.28, _blend)
-		WeatherType.NIGHT:     return lerp(1.0, 1.12, _blend)
 		WeatherType.SNOW:      return lerp(1.0, 1.35, _blend)
 		WeatherType.LIGHTNING: return lerp(1.0, 1.40, _blend)
 		WeatherType.FOG:       return lerp(1.0, 1.15, _blend)

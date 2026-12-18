@@ -378,8 +378,8 @@ func get_recovery_rate(delta: float, body_balance: float, foot_support_ratio: fl
 	return _chain_modifiers(&"modify_recovery", recovery, delta)
 
 ## Apply every attached modifier that implements `method` to `value`, in child
-## order. This is the single place where hold behaviour composes, so fragile /
-## slippery / hot stack predictably instead of each reaching around the others.
+## order. This is the single place where hold behaviour composes, so modifiers
+## stack predictably instead of each reaching around the others.
 func _chain_modifiers(method: StringName, value: float, delta: float) -> float:
 	var result := value
 	for child in get_children():

@@ -21,7 +21,6 @@ const REBINDABLE_ACTIONS: Array[String] = [
 	"select_left_foot",
 	"select_right_foot",
 	"restart",
-	"project_mode",
 	"route_view",
 	"ui_cancel",
 ]

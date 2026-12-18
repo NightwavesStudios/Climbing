@@ -23,14 +23,10 @@ var _current_level_path: String = ""
 var dynamic_wall: Node2D = null
 
 var rope_system: Node2D = null
-var speed_timer: CanvasLayer = null
 var weekly_timer: CanvasLayer = null
 var current_discipline: int = 0
 
 var level_complete_overlay: CanvasLayer = null
-
-const PROJECT_MODE_COMPLETE_SCENE := preload("res://scenes/menus/project_mode_complete.tscn")
-var _project_mode_complete_overlay: ProjectModeComplete = null
 
 var _popup_manager: PopupManager = null
 var _tutorial_guide: TutorialGuide = null
@@ -47,13 +43,6 @@ const RESTART_HINT_DELAY := 1.5
 
 var _hang_hint_timer: float = 0.0
 var _hang_hint_showing: bool = false
-
-# =============================================================================
-#  PROJECT MODE (practice mode)
-# =============================================================================
-
-var project_mode_active: bool = false
-var _project_mode_button: Button = null
 
 # =============================================================================
 #  ROUTE PREVIEW CAMERA
@@ -114,7 +103,7 @@ func _get_route_zoom() -> Vector2:
 
 ## The route-planning phase (free camera + hold hover) is only available on
 ## roped climbs, which the player first meets at level 5 (tutorial_05).
-## Bouldering, speed, and earlier levels don't get the planning phase.
+## Bouldering and earlier levels don't get the planning phase.
 func _is_planning_enabled() -> bool:
 	return current_discipline == ClimbingDiscipline.Type.ROPED
 
@@ -289,152 +278,6 @@ func _build_popup_configs() -> void:
 	pass
 
 # =============================================================================
-#  PROJECT MODE
-# =============================================================================
-
-func _setup_project_mode_ui() -> void:
-	# Create a CanvasLayer for the project mode toggle button
-	var project_ui := CanvasLayer.new()
-	project_ui.name = "ProjectModeUI"
-	project_ui.layer = 128
-	add_child(project_ui)
-
-	var btn := Button.new()
-	btn.name = "ProjectModeButton"
-	btn.text = "Project: OFF"
-	btn.toggle_mode = true
-	btn.theme_type_variation = &"ProjectModeButton"
-	btn.size = Vector2(140, 32)
-	btn.position = Vector2(10, 10)
-	btn.add_theme_font_size_override("font_size", 14)
-	btn.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7))
-	btn.add_theme_color_override("font_pressed_color", Color(0.3, 0.9, 0.6))
-	btn.add_theme_color_override("button_pressed", Color(0.15, 0.35, 0.25))
-	btn.add_theme_stylebox_override("normal", _make_stylebox(Color(0.15, 0.15, 0.15, 0.7), 4))
-	btn.add_theme_stylebox_override("pressed", _make_stylebox(Color(0.1, 0.3, 0.2, 0.8), 4))
-	btn.add_theme_stylebox_override("hover", _make_stylebox(Color(0.2, 0.2, 0.2, 0.8), 4))
-	btn.pressed.connect(_on_project_mode_toggled.bind(btn))
-	project_ui.add_child(btn)
-	_project_mode_button = btn
-
-	# Hide and disable the project button by default.
-	# It will be shown/enabled after the player reaches tutorial_11.
-	_project_mode_button.visible = false
-	_project_mode_button.disabled = true
-
-
-func _make_stylebox(bg: Color, corner_radius: int) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.corner_radius_top_left = corner_radius
-	sb.corner_radius_top_right = corner_radius
-	sb.corner_radius_bottom_left = corner_radius
-	sb.corner_radius_bottom_right = corner_radius
-	sb.content_margin_left = 8
-	sb.content_margin_right = 8
-	sb.content_margin_top = 4
-	sb.content_margin_bottom = 4
-	return sb
-
-
-func _on_project_mode_toggled(btn: Button) -> void:
-	project_mode_active = btn.button_pressed
-	if player and player.has_method("set_project_mode"):
-		player.set_project_mode(project_mode_active)
-	
-	if project_mode_active:
-		btn.text = "Project: ON"
-		btn.add_theme_color_override("font_color", Color(0.3, 1.0, 0.6))
-		show_message("Project Mode ON — falls respawn at last hold", Color(0.3, 1.0, 0.6))
-	else:
-		btn.text = "Project: OFF"
-		btn.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7))
-		show_message("Project Mode OFF", Color(0.7, 0.7, 0.7))
-		# Reset the climb when turning off project mode — no credit given
-		_do_player_reset()
-
-
-func _update_project_button_visibility(level_path: String) -> void:
-	"""Show and enable the project button only after the player reaches tutorial_11.
-	The button is hidden before that, and visible for all levels after."""
-	if not _project_mode_button:
-		return
-
-	var gs := get_node_or_null("/root/GameState") as GameState
-	if not gs:
-		# Fallback: show if no GameState available
-		_project_mode_button.visible = true
-		_project_mode_button.disabled = false
-		return
-
-	var should_show := false
-
-	# If the current collection is not the gym, the player has progressed past it
-	if gs.current_collection != "intro-gym":
-		should_show = true
-	else:
-		# Check if this level is tutorial_11 (index 10) or later
-		var gym_levels: Array = gs.get_collection_data("intro-gym").get("levels", [])
-		var level_index: int = gym_levels.find(level_path)
-		if level_index >= 10:
-			should_show = true
-		# Also check if tutorial_11 has been completed (player might be replaying early levels)
-		elif gym_levels.size() > 10 and gs.is_level_completed(gym_levels[10]):
-			should_show = true
-
-	_project_mode_button.visible = should_show
-	_project_mode_button.disabled = not should_show
-
-
-func is_project_mode_active() -> bool:
-	return project_mode_active
-
-
-# =============================================================================
-#  PROJECT MODE TOP-OUT PROMPT
-# =============================================================================
-
-func on_project_mode_top_out() -> void:
-	"""Called when the player reaches the top in project mode.
-	Shows a "Complete" button like the "Next Climb" button."""
-	# Disable player input while the prompt is shown
-	if player and player.has_method("set_input_enabled"):
-		player.set_input_enabled(false)
-	
-	# Instantiate the project mode complete scene
-	_project_mode_complete_overlay = PROJECT_MODE_COMPLETE_SCENE.instantiate()
-	_project_mode_complete_overlay.complete_requested.connect(_on_complete_climb_pressed)
-	add_child(_project_mode_complete_overlay)
-	_project_mode_complete_overlay.show_overlay()
-
-
-func _on_complete_climb_pressed() -> void:
-	"""Player clicked 'Complete' — turn off project mode and reset the climb."""
-	# Remove the overlay
-	if _project_mode_complete_overlay and is_instance_valid(_project_mode_complete_overlay):
-		_project_mode_complete_overlay.queue_free()
-		_project_mode_complete_overlay = null
-	
-	# Turn off project mode
-	project_mode_active = false
-	if player and player.has_method("set_project_mode"):
-		player.set_project_mode(false)
-	
-	# Update the project mode button to match
-	if _project_mode_button:
-		_project_mode_button.button_pressed = false
-		_project_mode_button.text = "Project: OFF"
-		_project_mode_button.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7))
-	
-	# Reset the climb — no fade, no completion recording, no continue
-	_do_player_reset()
-	
-	# Re-enable player input
-	if player and player.has_method("set_input_enabled"):
-		player.set_input_enabled(true)
-
-
-# =============================================================================
 #  READY
 # =============================================================================
 
@@ -447,9 +290,6 @@ func _ready():
 	# 60 Hz regardless, but this keeps rendering consistent with settings.
 	if get_node_or_null("/root/SettingsLoader"):
 		SettingsLoader.apply_fps_cap()
-
-	# ── Project mode UI setup ──────────────────────────────────────────
-	_setup_project_mode_ui()
 
 	# Hide the menu background — it's persistent at root level and
 	# wastes CPU on _process / _draw even when invisible.
@@ -604,12 +444,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		if pause_menu and not pause_menu.visible:
 			_open_pause_menu()
 
-	# P key toggles project mode (only if the button is visible and enabled)
-	if event.is_action_pressed("project_mode"):
-		if _project_mode_button and _project_mode_button.visible and not _project_mode_button.disabled:
-			_project_mode_button.button_pressed = not _project_mode_button.button_pressed
-			_on_project_mode_toggled(_project_mode_button)
-
 func _open_pause_menu() -> void:
 	if not pause_menu:
 		return
@@ -696,8 +530,6 @@ func _load_initial_level(path: String) -> void:
 	begin_planning()
 	# ─────────────────────────────────────────────────────────────────────────
 
-	_update_project_button_visibility(path)
-
 	print("  Level ready: ", path)
 
 # =============================================================================
@@ -725,8 +557,6 @@ func setup_discipline_systems():
 			setup_bouldering()
 		ClimbingDiscipline.Type.ROPED:
 			await setup_roped_climbing(level_loader, player)
-		ClimbingDiscipline.Type.SPEED:
-			setup_speed_climbing(level_loader, player)
 
 	# Set up count-up timer for weekly levels (always, regardless of discipline)
 	_setup_weekly_timer()
@@ -778,56 +608,6 @@ func setup_roped_climbing(loader, plyr):
 		plyr.set_rope_system(rope_system)
 
 	print("  Rope system ready at: ", belayer_pos)
-
-func setup_speed_climbing(loader, plyr):
-	print("  Mode: Speed climbing")
-
-	var time_limit = loader.get_speed_time_limit()
-
-	var SpeedTimerScript = load("res://scripts/levels/speed_timer.gd")
-	if not SpeedTimerScript:
-		print("  ERROR: Could not load speed_timer.gd!")
-		return
-
-	speed_timer = SpeedTimerScript.new()
-	speed_timer.name = "SpeedTimer"
-	add_child(speed_timer)
-	await get_tree().process_frame
-
-	if speed_timer.has_method("set_time_limit"):
-		speed_timer.set_time_limit(time_limit)
-
-	if speed_timer.has_signal("time_expired"):
-		speed_timer.time_expired.connect(_on_speed_time_expired)
-	if speed_timer.has_signal("time_warning"):
-		speed_timer.time_warning.connect(_on_speed_time_warning)
-	if speed_timer.has_signal("timer_started_signal"):
-		speed_timer.timer_started_signal.connect(_on_speed_timer_started)
-
-	if plyr.has_method("set_speed_timer"):
-		plyr.set_speed_timer(speed_timer)
-
-	speed_timer.visible = true
-	if speed_timer.has_method("show_timer"):
-		speed_timer.show_timer()
-
-	print("  Speed timer ready: ", time_limit, "s")
-
-# =============================================================================
-#  SPEED CALLBACKS
-# =============================================================================
-
-func _on_speed_time_expired():
-	show_message("TIME'S UP!", Color.RED)
-	await get_tree().create_timer(2.0).timeout
-	reset_level()
-
-func _on_speed_time_warning(seconds: float):
-	if seconds <= 5.0:
-		show_message(str(int(seconds)) + "!", Color.ORANGE)
-
-func _on_speed_timer_started():
-	print("Speed climb started!")
 
 # =============================================================================
 #  WEEKLY TIMER
@@ -941,9 +721,6 @@ func on_level_complete():
 		pause_menu.hide_pause_menu()
 
 	var completion_time := 0.0
-	if current_discipline == ClimbingDiscipline.Type.SPEED and speed_timer:
-		if speed_timer.has_method("get_time_remaining"):
-			completion_time = speed_timer.get_time_remaining()
 
 	var weekly_elapsed := 0.0
 	var is_weekly_level := _current_level_path.begins_with("res://data/levels/weekly/")
@@ -964,15 +741,6 @@ func on_level_complete():
 	if game_state and game_state.has_method("record_level_completion"):
 		game_state.record_level_completion(_current_level_path, completion_time)
 
-	# ── Achievement: speed-climb checks (SPEED_DEMON / PHOTO_FINISH) ────
-	if current_discipline == ClimbingDiscipline.Type.SPEED \
-			and speed_timer \
-			and is_instance_valid(speed_timer) \
-			and get_node_or_null("/root/Achievements"):
-		var time_remaining = speed_timer.get_time_remaining()
-		var time_limit     = speed_timer.time_limit
-		Achievements.check_speed_demon(time_remaining, time_limit)
-		Achievements.check_photo_finish(time_remaining)
 
 	# ── Achievement: roped climb (ROPE_GUN) ─────────────────────────────
 	if current_discipline == ClimbingDiscipline.Type.ROPED \
@@ -995,16 +763,10 @@ func on_level_complete():
 
 func on_player_reset():
 	# Manual reset (Escape/R key) — does NOT count toward skip threshold
-	if project_mode_active and player and player.has_method("project_mode_reset"):
-		_project_mode_reset_player()
-	else:
-		_do_player_reset()
+	_do_player_reset()
 
 func on_player_fell():
-	if project_mode_active and player and player.has_method("project_mode_reset"):
-		_project_mode_reset_player()
-	else:
-		_do_player_reset()
+	_do_player_reset()
 
 func _do_player_reset():
 	if player and not player._grab_initialized:
@@ -1035,40 +797,10 @@ func _do_player_reset():
 	if _zoom_tutorial_guide and is_instance_valid(_zoom_tutorial_guide):
 		_zoom_tutorial_guide.reset()
 
-	if current_discipline == ClimbingDiscipline.Type.SPEED and speed_timer:
-		if speed_timer.has_method("stop_timer"):
-			speed_timer.stop_timer()
-
 	# Reset weekly timer on fall/reset
 	if weekly_timer and is_instance_valid(weekly_timer):
 		if weekly_timer.has_method("reset_timer"):
 			weekly_timer.reset_timer()
-
-func _project_mode_reset_player() -> void:
-	"""Reset the player to the last hold they grabbed (project mode).
-	Keeps project mode active and doesn't show the level complete overlay."""
-	if player and not player._grab_initialized:
-		return
-
-	# Kill any active route preview tween so it doesn't fight the camera
-	if _preview_tween and _preview_tween.is_valid():
-		_preview_tween.kill()
-	if _return_tween and _return_tween.is_valid():
-		_return_tween.kill()
-	_cam_mode = CameraMode.FOLLOW_PLAYER
-	_force_exit_planning()
-
-	# Reset the player at the last hold
-	if player and player.has_method("project_mode_reset"):
-		player.project_mode_reset()
-		camera_owned_by_main = false
-		# Snap camera to player position
-		if is_instance_valid(camera):
-			camera.global_position = player.global_position
-			camera.reset_smoothing()
-
-	# Don't reset speed timer or weekly timer in project mode
-	# (they don't matter since climbs don't count)
 
 func on_climb_start():
 	print("Climb started!")
@@ -1093,10 +825,6 @@ func on_climb_start():
 			if is_instance_valid(camera):
 				camera.zoom = _preview_zoom_normal
 			_finish_preview()
-
-	if current_discipline == ClimbingDiscipline.Type.SPEED:
-		if speed_timer and speed_timer.has_method("start_timer"):
-			speed_timer.start_timer()
 
 	# Start weekly count-up timer on first move (for weekly levels)
 	if weekly_timer and is_instance_valid(weekly_timer):
@@ -1153,7 +881,6 @@ func _on_next_level_requested(next_level_path: String) -> void:
 		player.reset_climb()
 
 	_show_popup_for_level(next_level_path)
-	_update_project_button_visibility(next_level_path)
 
 	await get_tree().create_timer(0.1).timeout
 
@@ -1232,13 +959,6 @@ func cleanup_discipline_systems():
 		rope_system = null
 		if is_instance_valid(player) and player.has_method("set_rope_system"):
 			player.set_rope_system(null)
-
-	if speed_timer != null:
-		if is_instance_valid(speed_timer):
-			if speed_timer.has_method("cleanup"):
-				speed_timer.cleanup()
-			_force_free_node(speed_timer)
-		speed_timer = null
 
 	if weekly_timer != null:
 		if is_instance_valid(weekly_timer):

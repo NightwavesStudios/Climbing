@@ -128,9 +128,6 @@ func _on_weekly_pressed() -> void:
 	GameState.set_current_level(level_path)
 	Transition.to("res://scenes/main/main_scene.tscn")
 
-func _on_level_maker_pressed() -> void:
-	Transition.to("res://scenes/editor/level_editor.tscn")
-
 func _on_settings_pressed() -> void:
 	Transition.to("res://scenes/menus/settings.tscn")
 

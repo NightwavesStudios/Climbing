@@ -271,17 +271,8 @@ const ROPE_CATCH_GRIP_TIME  := 2.2
 
 var current_discipline: int    = 0
 var rope_system:        Node2D = null
-var speed_timer:        Node   = null
-var speed_climb_active: bool   = false
 var _weather_modifier:  Node   = null
-var _spotlight:         Node   = null
 var _wind_influence:    float  = 0.0  # smoothed 0..1 — how much wind moves the climber
-
-# -- Project mode (practice mode) ---------------------------------------------
-var project_mode: bool = false
-var last_touched_hold: Area2D = null
-var last_touched_hold_position: Vector2 = Vector2.ZERO
-var _safe_respawn_hold: Area2D = null  # Hold player respawned on — no stamina/fall-off until they move
 
 # -- Draw scale & hover jitter ------------------------------------------------
 var _lh_draw_scale:   float   = 1.0
@@ -329,7 +320,6 @@ func _ready() -> void:
 	for s in _limbs:
 		s.previous_pos = s.node.global_position
 	_weather_modifier = get_tree().get_first_node_in_group("weather_modifier")
-	_spotlight        = get_node_or_null("SpotLight2D")
 	# Loop the heartbeat so it pulses continuously while the climber is tired.
 	if _heartbeat_audio and _heartbeat_audio.stream:
 		_heartbeat_audio.stream.loop = true
@@ -362,13 +352,6 @@ func _set_default_local_positions() -> void:
 # =============================================================================
 #  INPUT GATE (called by main.gd during route preview)
 # =============================================================================
-
-func set_project_mode(enabled: bool) -> void:
-	project_mode = enabled
-	if not enabled:
-		last_touched_hold = null
-		last_touched_hold_position = Vector2.ZERO
-		_safe_respawn_hold = null
 
 func set_input_enabled(enabled: bool) -> void:
 	_input_enabled = enabled
@@ -472,8 +455,6 @@ func _process(delta: float) -> void:
 
 	_update_heartbeat()
 	update_camera()
-	_update_spotlight()
-	_update_weather_modifier()
 	_update_wind_influence(delta)
 	_update_draw_scales(delta)
 	queue_redraw()
@@ -647,15 +628,6 @@ func _update_limb_grip(s: LimbState, delta: float) -> void:
 		hs.pressure = 0.0
 		return
 
-	# Safe respawn hold in project mode: skip all pressure/failure processing
-	if _safe_respawn_hold and s.hold == _safe_respawn_hold:
-		s.grip = GripState.RELAXED
-		if s.is_hand():
-			(s as HandState).fail_stage = FailureStage.NONE
-			(s as HandState).struggle_timer = 0.0
-		s.pressure = 0.0
-		return
-
 	if s.hold != null:
 		var body_offset  = _calculate_body_offset(s)
 		var foot_support = _calculate_foot_support_ratio()
@@ -763,7 +735,7 @@ func _apply_catch_penalty(s: HandState) -> void:
 
 
 ## Public read-only view of a limb's current grip pressure (0..PRESSURE_FAIL).
-## Hold modifiers that react to force (fragile holds) need this; they are not
+## Hold modifiers that react to grip force can read this; they are not
 ## allowed to reach into limb state directly.
 func get_limb_pressure(limb_node: Node2D) -> float:
 	for s in [lh, rh, lf, rf]:
@@ -1625,15 +1597,6 @@ func attempt_grab(s: LimbState, from_rope_reach: bool = false) -> void:
 	var grab_pos = _calculate_grab_position(s, best, bp) if best.get("snap_to_point") else s.node.global_position
 	if not best.try_claim(s.node, is_foot, grab_pos): return
 
-	# ── Track last hold for project mode (practice mode) ──────────────
-	if project_mode:
-		last_touched_hold = best
-		var hp := best.get_node_or_null("HoldPoint") as Marker2D
-		last_touched_hold_position = hp.global_position if hp else best.global_position
-		# Clear safe hold once player moves a limb to a different hold
-		if _safe_respawn_hold and best != _safe_respawn_hold:
-			_safe_respawn_hold = null
-
 	var resolved  = best.get_limb_anchor(s.node)
 	s.hold        = best; s.grab_target = resolved; s.pin = resolved
 	s.is_grabbing = true; s.reset_velocity()
@@ -1873,10 +1836,7 @@ func reset_climb() -> void:
 		if loader and loader.has_method("get_belayer_position"):
 			rope_system.setup_rope(loader.get_belayer_position(), self)
 
-	if speed_timer and is_instance_valid(speed_timer) and speed_timer.has_method("stop_timer"):
-		speed_timer.stop_timer()
 	_weather_modifier = get_tree().get_first_node_in_group("weather_modifier")
-	_spotlight        = get_node_or_null("SpotLight2D")
 
 	# ── Synchronous initial grab — no frame delays so player appears at start holds immediately ──
 	_zero_all()
@@ -1950,70 +1910,6 @@ func reset_climb() -> void:
 	_pin_held_limbs(); _zero_all(); _reset_ghost_targets()
 	for hold in get_tree().get_nodes_in_group("holds"):
 		if hold.has_method("notify_climb_start"): hold.notify_climb_start()
-	_grab_initialized = true
-
-
-func project_mode_reset() -> void:
-	"""Reset the player to the last hold they grabbed in project mode.
-	If no last hold is tracked, falls back to normal reset_climb()."""
-	if not last_touched_hold or not is_instance_valid(last_touched_hold):
-		reset_climb()
-		return
-
-	# Reset all state
-	_grab_initialized = false
-	com_velocity = Vector2.ZERO; body_velocity = Vector2.ZERO
-	_hip_shift_offset = Vector2.ZERO; last_held_limbs = 0
-	fall_timer = 0.0; _ragdoll_active = false; _ragdoll_elapsed = 0.0
-	climb_started = false; climb_completed = false
-	rest_mode_active = false; _leg_bonus_smooth = 1.0
-	_wind_influence  = 0.0
-	_load = [0.0, 0.0, 0.0, 0.0]; selected_limbs.clear(); use_mouse_aim = false
-	_lh_draw_scale = 1.0; _rh_draw_scale = 1.0
-	_lf_draw_scale = 1.0; _rf_draw_scale = 1.0
-	_lh_hover_jitter = Vector2.ZERO; _rh_hover_jitter = Vector2.ZERO
-	_lf_hover_jitter = Vector2.ZERO; _rf_hover_jitter = Vector2.ZERO
-	_lh_press_time = 0.0; _rh_press_time = 0.0
-	_lf_press_time = 0.0; _rf_press_time = 0.0
-	_input_enabled = true
-
-	# Release all limbs
-	for s in _limbs:
-		if s.hold: s.hold.release(s.node)
-		s.reset_all()
-	_set_default_local_positions(); _reset_ghost_targets()
-
-	# Position player at the last hold
-	var hold := last_touched_hold
-	var hp := hold.get_node_or_null("HoldPoint") as Marker2D
-	var hold_pos := hp.global_position if hp else hold.global_position
-	global_position = Vector2(hold_pos.x, hold_pos.y + 80)
-	com_position = global_position + Vector2(0, COM_OFFSET_Y)
-	spawn_position = global_position
-
-	# Auto-grab the last hold with both hands
-	if is_instance_valid(hold):
-		var offsets: Array[Vector2] = [Vector2(-SHARED_HOLD_HAND_OFFSET, 0), Vector2(SHARED_HOLD_HAND_OFFSET, 0)]
-		var hand_idx := 0
-		for s in _hands:
-			if hold.can_grab(s.node, false):
-				var grab_pos: Vector2 = hold_pos + offsets[hand_idx] if hand_idx < offsets.size() else hold_pos
-				if hold.try_claim(s.node, false, grab_pos):
-					s.hold = hold
-					s.node.global_position = hold.get_limb_anchor(s.node)
-					s.anchor = s.node.global_position
-					s.pin = s.node.global_position
-			hand_idx += 1
-
-	# Mark this hold as the safe respawn hold
-	_safe_respawn_hold = hold
-
-	com_position = global_position + Vector2(0, COM_OFFSET_Y)
-	_snap_feet_on_spawn()
-	for _i in range(15): _apply_joint_constraints()
-	_pin_held_limbs(); _zero_all(); _reset_ghost_targets()
-	for hold_obj in get_tree().get_nodes_in_group("holds"):
-		if hold_obj.has_method("notify_climb_start"): hold_obj.notify_climb_start()
 	_grab_initialized = true
 
 
@@ -2167,11 +2063,6 @@ func get_highest_hand_y() -> float:
 # =============================================================================
 
 func check_fall_detection(delta: float) -> void:
-	# Don't allow falling while on the safe respawn hold in project mode
-	if _safe_respawn_hold and _limbs.any(func(s): return s.hold == _safe_respawn_hold):
-		fall_timer = 0.0
-		return
-
 	var in_water = _query_water(com_position, com_velocity)["in_water"] as bool
 	if _count_held_limbs() == 0 and com_velocity.y > FALL_VELOCITY_THRESHOLD and not in_water:
 		fall_timer += delta
@@ -2181,8 +2072,6 @@ func check_fall_detection(delta: float) -> void:
 			if game_state and game_state.has_method("record_fall"):
 				game_state.record_fall()
 
-			if current_discipline == 2 and speed_timer and speed_timer.has_method("pause_timer"):
-				speed_timer.pause_timer()
 			var main = get_tree().current_scene
 			if main and main.has_method("on_player_fell"):
 				main.on_player_fell()
@@ -2197,15 +2086,7 @@ func check_climb_completion() -> void:
 	if lh.hold and rh.hold \
 			and lh.hold.has_method("is_top_out") and lh.hold.is_top_out() \
 			and rh.hold.has_method("is_top_out") and rh.hold.is_top_out():
-		if project_mode:
-			# In project mode, don't complete the climb — show a prompt instead
-			climb_completed = true
-			var gs = get_tree().get_current_scene()
-			if gs and gs.has_method("on_project_mode_top_out"): gs.on_project_mode_top_out()
-			return
 		climb_completed = true
-		if current_discipline == 2 and speed_timer and speed_timer.has_method("pause_timer"):
-			speed_timer.pause_timer()
 		var gs = get_tree().get_current_scene()
 		if gs and gs.has_method("on_level_complete"): gs.on_level_complete()
 
@@ -2417,21 +2298,6 @@ func _draw_stick_figure() -> void:
 #  ENVIRONMENT
 # =============================================================================
 
-func _update_spotlight() -> void:
-	if not _spotlight: return
-	for node in get_tree().get_nodes_in_group("weather_modifier"):
-		if "weather" in node: _spotlight.visible = node.weather == 2; return
-	for node in get_tree().get_nodes_in_group("dynamic_wall"):
-		if "weather" in node: _spotlight.visible = node.weather == 2; return
-	_spotlight.visible = false
-
-
-func _update_weather_modifier() -> void:
-	if _weather_modifier and _weather_modifier.has_method("update_player_data"):
-		_weather_modifier.update_player_data(
-			global_position + Vector2(0, HEAD_OFFSET), _get_aim_target())
-
-
 # =============================================================================
 #  WIND (weather)
 # =============================================================================
@@ -2533,14 +2399,11 @@ func _get_light_info() -> Dictionary:
 	var wmod: Node        = _weather_modifier
 	var weather_type: int = 0
 	if wmod and "weather" in wmod: weather_type = int(wmod.weather)
-	if weather_type == 2:
-		var blend: float = float(wmod.get_blend()) if wmod.has_method("get_blend") else 1.0
-		return {"direction": Vector2(0.0, 1.0), "intensity": 0.05 * blend, "ambient": 0.02}
-	if weather_type == 5:
+	if weather_type == 4:  # fog
 		var blend: float = float(wmod.get_blend()) if wmod.has_method("get_blend") else 1.0
 		return {"direction": Vector2(0.0, 1.0), "intensity": lerp(0.34, 0.07, blend), "ambient": lerp(0.12, 0.20, blend)}
 	var weather_shadow_mult: float = 1.0
-	if weather_type in [1, 4, 6]:
+	if weather_type in [1, 3, 5]:  # rain, lightning, hail
 		var blend: float = float(wmod.get_blend()) if wmod.has_method("get_blend") else 0.0
 		weather_shadow_mult = lerp(1.0, 0.42, blend)
 	if not env.get("has_sun", true):
@@ -2568,7 +2431,6 @@ func _get_light_info() -> Dictionary:
 
 func set_climbing_discipline(discipline: int) -> void:
 	current_discipline = discipline
-	if discipline == 2: speed_climb_active = true
 
 func set_rope_system(rope: Node2D) -> void:
 	if rope == null or not is_instance_valid(rope):
@@ -2576,5 +2438,4 @@ func set_rope_system(rope: Node2D) -> void:
 	else:
 		rope_system = rope
 
-func set_speed_timer(timer: Node) -> void:    speed_timer = timer
 func get_climbing_discipline() -> int:        return current_discipline

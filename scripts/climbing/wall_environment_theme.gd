@@ -13,7 +13,7 @@ static func _hf(v: int) -> float:
 static func apply_for_environment(env_name: String, scenery_seed: int, _env: Dictionary, time_of_day_override: int = -1) -> Dictionary:
 	_env.clear()
 	match env_name:
-		"granite", "night":
+		"granite":
 			return _apply_granite_theme(scenery_seed, time_of_day_override)
 		"sandstone":
 			return _apply_sandstone_theme(scenery_seed, time_of_day_override)
@@ -23,8 +23,6 @@ static func apply_for_environment(env_name: String, scenery_seed: int, _env: Dic
 			return _apply_menu_sunset_theme()
 		"gym":
 			return _apply_gym_theme(scenery_seed, time_of_day_override)
-		"deep water solo":
-			return _apply_deep_water_theme()
 		"building":
 			return _apply_building_theme(scenery_seed, time_of_day_override)
 		_:
@@ -157,15 +155,6 @@ static func _apply_gym_theme(seed: int, tod_override: int = -1) -> Dictionary:
 			})
 	return base
 
-static func _apply_deep_water_theme() -> Dictionary:
-	return {
-		"sky_top": Color(0.18,0.42,0.72), "sky_horizon": Color(0.60,0.82,0.94),
-		"cloud_color": Color(1.0,1.0,1.0,0.85), "cloud_shadow": Color(0.72,0.84,0.92),
-		"has_sun": true, "sun_color": Color(1.0,0.95,0.75), "has_mountains": false,
-		"has_water": true, "ground_type": "water",
-		"ground_top": Color(0.04,0.22,0.44), "ground_mid": Color(0.02,0.14,0.30), "ground_deep": Color(0.01,0.08,0.18),
-		"fog_color": Color(0.50,0.75,0.90,0.06), "has_sea_cliffs": true,
-	}
 
 static func _apply_building_theme(seed: int, tod_override: int = -1) -> Dictionary:
 	var t: int = tod_override if tod_override >= 0 and tod_override <= 2 else tod(seed, 0x3F7A2B1C)

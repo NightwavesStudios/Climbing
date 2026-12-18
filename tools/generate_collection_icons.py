@@ -18,19 +18,11 @@ OUT_DIR = "assets/images/collections"
 SIZE = 128
 
 PALETTES = {
-    "gym":            ("#ad9a80", "#d1bf9e"),
-    "outdoor":        ("#857a6b", "#a69a85"),
-    "granite":        ("#949090", "#b3adad"),
-    "sandstone":      ("#c79966", "#dbad7a"),
-    "limestone":      ("#ccc7b3", "#dbd6c2"),
-    "cave":           ("#3d3842", "#5c5266"),
-    "ice":            ("#add6f0", "#cceaff"),
-    "wood gym":       ("#8c6845", "#ad8457"),
-    "mountaineering": ("#949aa8", "#b8c0d1"),
-    "desert":         ("#dbad70", "#ebc285"),
-    "jungle":         ("#576b4d", "#758f66"),
-    "deep water solo": ("#949090", "#b3adad"),
-    "big wall":       ("#7a7570", "#a3a09b"),
+    "gym":       ("#ad9a80", "#d1bf9e"),
+    "granite":   ("#949090", "#b3adad"),
+    "sandstone": ("#c79966", "#dbad7a"),
+    "ice":       ("#add6f0", "#cceaff"),
+    "building":  ("#8a8f98", "#b0b4bb"),
 }
 
 TEMPLATE = """<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 {size} {size}">

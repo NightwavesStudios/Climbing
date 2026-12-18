@@ -671,7 +671,7 @@ func _draw_mountains() -> void:
 		_safe_draw_polygon(pts, base_col)
 
 		# ── Snow caps on high peaks (only for non-city, non-ice already has sheen)
-		if current_environment != "building" and current_environment != "desert":
+		if current_environment != "building":
 			_draw_mountain_snow_caps(crests, base_col, choriz, rb)
 
 		# ── Subtle ridge shadow for depth ──────────────────────────────────
@@ -1173,7 +1173,7 @@ func _draw_wall_material_texture() -> void:
 						Color(0, 0, 0, 0.04), 0.8, true)
 				jx += 240.0
 
-		"granite", "deep water solo":
+		"granite":
 			# ── Fine crack/fissure lines ───────────────────────────────────
 			for ci in int((wall_max.x - wall_min.x) / 150.0) + 1:
 				var cs := (_scenery_seed ^ 0xB3C4) + ci * 23

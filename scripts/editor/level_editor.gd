@@ -55,9 +55,7 @@ var props_hold: Node2D = null
 var _props_mod_list: VBoxContainer = null
 
 # Discipline extras
-var speed_time_input: SpinBox
 var belayer_placement_button: Button
-var discipline_extras_panel: Control
 var placing_belayer: bool = false
 var belayer_marker: Node2D = null
 
@@ -94,8 +92,6 @@ var crashpad_drag_start_position: Vector2 = Vector2.ZERO
 
 var is_testing: bool = false
 var preview_player_ref: Node2D = null
-var _speed_timer_node: Node = null
-var _speed_fail_pending: bool = false
 
 # FIX 2: rope visual node shown during test mode
 var _rope_visual: Line2D = null
@@ -104,7 +100,6 @@ var custom_spawn_hold: Node2D = null
 var climb_name: String = ""
 var climb_grade: String = "VB"
 var current_discipline: String = "bouldering"
-var speed_time_limit: float = 60.0
 var belayer_position: Vector2 = Vector2.ZERO
 var current_weather: int = 0
 var current_weather_intensity: float = 1.0
@@ -133,9 +128,8 @@ var _place_move_idx: int = -1         # index of the modifier in _hold_modifiers
 var _place_move_key: String = ""      # "start" or "end" while waiting for a world click
 
 # ── Constants ──────────────────────────────────────────────────────────────
-# Indices 0..7 — the range the content validator accepts. "Wind" was
-# dropped from the list because nothing in the engine or the data supports it.
-const WEATHER_NAMES := ["None", "Rain", "Night", "Snow", "Lightning", "Fog", "Hail", "Sandstorm"]
+# Indices follow WeatherModifier.WeatherType. Wind (7) is enabled in Phase 2.
+const WEATHER_NAMES := ["None", "Rain", "Snow", "Lightning", "Fog", "Hail", "Sandstorm"]
 const V_GRADES: Array[String] = ["VB","V0","V1","V2","V3","V4","V5","V6","V7","V8","V9","V10","V11","V12"]
 const YDS_GRADES: Array[String] = ["5.5","5.6","5.7","5.8","5.9","5.10a","5.10b","5.10c","5.10d",
 					"5.11a","5.11b","5.11c","5.11d","5.12a","5.12b","5.12c","5.12d","5.13a","5.13b"]
@@ -486,7 +480,6 @@ func _build_top_bar():
 	discipline_dropdown = _make_option_button(92)
 	discipline_dropdown.add_item("Boulder")
 	discipline_dropdown.add_item("Roped")
-	discipline_dropdown.add_item("Speed")
 	discipline_dropdown.item_selected.connect(_on_discipline_changed)
 	hbox.add_child(discipline_dropdown)
 
@@ -498,24 +491,6 @@ func _build_top_bar():
 	_populate_grade_dropdown()
 	grade_dropdown.item_selected.connect(_on_grade_changed)
 	hbox.add_child(grade_dropdown)
-
-	# Speed time-limit spinbox (only shown for the Speed discipline).
-	# The Belayer button lives in the left palette now.
-	discipline_extras_panel = HBoxContainer.new()
-	discipline_extras_panel.add_theme_constant_override("separation", 4)
-	discipline_extras_panel.visible = false
-	hbox.add_child(discipline_extras_panel)
-
-	var speed_lbl = _label("Limit", FS_MICRO, C_MUTED)
-	speed_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	discipline_extras_panel.add_child(speed_lbl)
-
-	speed_time_input = SpinBox.new()
-	speed_time_input.min_value = 10; speed_time_input.max_value = 300
-	speed_time_input.step = 5; speed_time_input.value = 60; speed_time_input.suffix = "s"
-	speed_time_input.custom_minimum_size = Vector2(84, 28)
-	speed_time_input.value_changed.connect(func(v): speed_time_limit = v)
-	discipline_extras_panel.add_child(speed_time_input)
 
 	var spacer = Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1403,7 +1378,7 @@ func _attach_falling_modifier(hold: Node2D, data: Dictionary):
 func _create_rope_visual():
 	_destroy_rope_visual()
 	if belayer_position == Vector2.ZERO: return
-	if current_discipline not in ["roped", "speed"]: return
+	if current_discipline != "roped": return
 
 	_rope_visual = Line2D.new()
 	_rope_visual.name = "RopeVisual"
@@ -1772,7 +1747,7 @@ func _update_info_label():
 	elif placing_crashpad: placing = "Crashpad"
 	elif selected_hold_type: placing = selected_hold_type
 
-	var disc_map = {"bouldering":"Boulder","roped":"Roped","speed":"Speed"}
+	var disc_map = {"bouldering":"Boulder","roped":"Roped"}
 	var parts: Array = [
 		"%s  %s" % [disc_map.get(current_discipline, current_discipline), climb_grade],
 		"Env: %s" % current_environment.capitalize(),
@@ -1805,28 +1780,15 @@ func _on_discipline_changed(index: int):
 	match index:
 		0:
 			current_discipline = "bouldering"; climb_grade = "VB"
-			discipline_extras_panel.visible = false
 			belayer_placement_button.visible = false
 			crashpad_button.visible = true
 			_clear_belayer_marker()
 			_destroy_rope_visual()
 		1:
 			current_discipline = "roped"; climb_grade = "5.5"
-			# The time limit only applies to Speed, so roped routes get no
-			# lone clock icon dangling in the top bar.
-			discipline_extras_panel.visible = false
-			speed_time_input.visible = false
 			belayer_placement_button.visible = true
 			crashpad_button.visible = true
 			_notify("Click Belayer to place belay point")
-		2:
-			current_discipline = "speed"; climb_grade = "5.5"
-			discipline_extras_panel.visible = true
-			speed_time_input.visible = true
-			belayer_placement_button.visible = false
-			crashpad_button.visible = true
-			_clear_belayer_marker()
-			_destroy_rope_visual()
 	_populate_grade_dropdown()
 
 func _on_grade_changed(index: int):
@@ -1901,9 +1863,13 @@ func _populate_environment_dropdown(dd: OptionButton):
 	dd.clear()
 	var env = get_node_or_null("/root/EnvironmentConfig")
 	if env:
-		for t in env.get_all_environment_types():
-			dd.add_item(env.get_environment_name(t))
-		dd.select(env.get_current_environment())
+		var selected := 0
+		var types: Array = env.get_playable_environment_types()
+		for i in range(types.size()):
+			dd.add_item(env.get_environment_name(types[i]))
+			if types[i] == env.get_current_environment():
+				selected = i
+		dd.select(selected)
 	else:
 		# EnvironmentConfig always exists in the running game; if it is ever
 		# missing, fall back to the shipped surface only instead of listing
@@ -1914,7 +1880,7 @@ func _populate_environment_dropdown(dd: OptionButton):
 func on_environment_changed(index: int):
 	var env = get_node_or_null("/root/EnvironmentConfig")
 	if not env: return
-	var types = env.get_all_environment_types()
+	var types = env.get_playable_environment_types()
 	if index < types.size():
 		env.set_environment(types[index])
 		# FIX 4: sync current_environment and refresh palette
@@ -1932,9 +1898,8 @@ func _on_weather_changed(index: int):
 	if weather_intensity_slider.has_meta("int_row"):
 		weather_intensity_slider.get_meta("int_row").visible = index > 0
 	if wall and wall.has_method("set_weather"): wall.set_weather(index, current_weather_intensity)
-	var is_night = index < WEATHER_NAMES.size() and WEATHER_NAMES[index] == "Night"
 	for h in holds_container.get_children():
-		h.modulate = Color(1.4,1.4,1.6) if is_night else Color(1,1,1)
+		h.modulate = Color(1, 1, 1)
 		_refresh_hold_tint(h)
 	_notify("Weather: " + (WEATHER_NAMES[index] if index < WEATHER_NAMES.size() else "?"))
 
@@ -1986,7 +1951,7 @@ func _on_preview():
 	var player = load(path).instantiate()
 	player.name = "PreviewPlayer"; add_child(player)
 	_disable_player_cameras.call_deferred(player)
-	preview_player_ref = player; is_testing = true; _speed_fail_pending = false
+	preview_player_ref = player; is_testing = true
 	_close_props_panel()
 	var spawn = _get_spawn_pos()
 	player.global_position = spawn; camera.position = spawn; camera.zoom = Vector2(1,1)
@@ -2005,7 +1970,7 @@ func _on_preview():
 	MovingHoldModifier.simulate_in_editor = true
 
 	# FIX 2: create rope visual for roped discipline
-	if current_discipline in ["roped", "speed"]:
+	if current_discipline == "roped":
 		_create_rope_visual()
 		if belayer_position != Vector2.ZERO:
 			if player.has_method("set_belayer_position"):
@@ -2013,7 +1978,6 @@ func _on_preview():
 			elif "belayer_position" in player:
 				player.belayer_position = belayer_position
 
-	if current_discipline == "speed": _setup_speed_timer()
 	_sfx(1.2); _notify("Testing — press ESC to exit")
 
 func _get_spawn_pos() -> Vector2:
@@ -2034,45 +1998,13 @@ func _get_spawn_pos() -> Vector2:
 		return s / starts.size() + Vector2(0,80)
 	return Vector2.ZERO
 
-func _setup_speed_timer():
-	var old = get_node_or_null("TestSpeedTimer"); if old: old.queue_free()
-	var sc = load("res://scripts/ui/speed_timer.gd")
-	if not sc: return
-	_speed_timer_node = sc.new(); _speed_timer_node.name = "TestSpeedTimer"; add_child(_speed_timer_node)
-	_speed_timer_node.set_time_limit(speed_time_limit); _speed_timer_node.show_timer()
-	_speed_timer_node.start_timer(); _speed_timer_node.time_expired.connect(_on_speed_expired)
-
-func _on_speed_expired():
-	if not is_testing or _speed_fail_pending: return
-	_speed_fail_pending = true; _notify("TIME'S UP — resetting…", true); _sfx(0.5)
-	var player = get_node_or_null("PreviewPlayer")
-	if is_instance_valid(player):
-		if   player.has_method("release_all_holds"): player.release_all_holds()
-		elif player.has_method("fall"):              player.fall()
-		else: if "can_grab" in player: player.can_grab = false
-	await get_tree().create_timer(1.2).timeout
-	if not is_testing: return
-	_speed_fail_pending = false
-	var spawn = _get_spawn_pos()
-	var p2 = get_node_or_null("PreviewPlayer")
-	if is_instance_valid(p2):
-		p2.global_position = spawn; if "can_grab" in p2: p2.can_grab = true
-		if "velocity" in p2: p2.velocity = Vector2.ZERO
-	camera.position = spawn
-	for h in holds_container.get_children():
-		var comp = h.get_node_or_null(_FALLING_MOD_NODE_NAME)
-		if comp and comp.has_method("reset"): comp.reset()
-	if is_instance_valid(_speed_timer_node): _speed_timer_node.stop_timer(); _speed_timer_node.start_timer()
-
 func _disable_player_cameras(player: Node):
 	for c in player.find_children("*","Camera2D",true,false): c.enabled = false; c.make_current()
 	camera.make_current()
 
 func _stop_testing():
-	is_testing = false; _speed_fail_pending = false; preview_player_ref = null
+	is_testing = false; preview_player_ref = null
 	MovingHoldModifier.simulate_in_editor = false
-	if is_instance_valid(_speed_timer_node): _speed_timer_node.queue_free()
-	_speed_timer_node = null
 	var pp = get_node_or_null("PreviewPlayer"); if pp: pp.queue_free()
 	for h in holds_container.get_children():
 		var comp = h.get_node_or_null(_FALLING_MOD_NODE_NAME)
@@ -2093,8 +2025,7 @@ func _on_copy_json():
 		"grade": climb_grade, "environment": env_name,
 		"discipline": current_discipline, "weather": current_weather,
 		"weather_intensity": current_weather_intensity,
-		"time_of_day": current_time_of_day,
-		"speed_time_limit": speed_time_limit, "holds": [], "crashpads": []
+		"time_of_day": current_time_of_day, "holds": [], "crashpads": []
 	}
 	if current_discipline == "roped" and belayer_position != Vector2.ZERO:
 		data["belayer_position"] = {"x": belayer_position.x, "y": belayer_position.y}
@@ -2122,25 +2053,22 @@ func _on_paste_json():
 	_on_clear()
 	climb_name = data.get("name",""); if climb_name_input: climb_name_input.text = climb_name
 	current_discipline = data.get("discipline","bouldering")
-	speed_time_limit   = float(data.get("speed_time_limit", 60.0))
 	if discipline_dropdown:
 		match current_discipline:
 			"bouldering": discipline_dropdown.select(0)
 			"roped":      discipline_dropdown.select(1)
-			"speed":      discipline_dropdown.select(2)
 		_on_discipline_changed(discipline_dropdown.selected)
 	var saved_grade: String = data.get("grade","VB")
 	if grade_dropdown:
 		var grades: Array[String] = V_GRADES if current_discipline == "bouldering" else YDS_GRADES
 		var idx: int = grades.find(saved_grade); if idx >= 0: grade_dropdown.select(idx); _on_grade_changed(idx)
-	if speed_time_input: speed_time_input.value = speed_time_limit
 	if "belayer_position" in data and data["belayer_position"]:
 		var bd: Dictionary = data["belayer_position"]
 		_create_belayer_marker(Vector2(bd.get("x",0), bd.get("y",0)))
 	var env: Node = get_node_or_null("/root/EnvironmentConfig")
 	if is_instance_valid(env):
 		var en: String = data.get("environment","gym")
-		var types: Array = env.get_all_environment_types()
+		var types: Array = env.get_playable_environment_types()
 		var matched: bool = false
 		for i in range(types.size()):
 			if env.get_environment_name(types[i]).to_lower() == en.to_lower():
@@ -2315,7 +2243,6 @@ func _build_save_data() -> Dictionary:
 		"weather":           current_weather,
 		"weather_intensity": current_weather_intensity,
 		"time_of_day":       current_time_of_day,
-		"speed_time_limit":  speed_time_limit,
 		"holds":             [],
 		"crashpads":         [],
 		"metadata":          {
@@ -2765,19 +2692,16 @@ func _load_level_from_file(path: String) -> bool:
 	if climb_name_input: climb_name_input.text = climb_name
 
 	current_discipline = data.get("discipline", "bouldering")
-	speed_time_limit = float(data.get("speed_time_limit", 60.0))
 	if discipline_dropdown:
 		match current_discipline:
 			"bouldering": discipline_dropdown.select(0)
 			"roped":      discipline_dropdown.select(1)
-			"speed":      discipline_dropdown.select(2)
 		_on_discipline_changed(discipline_dropdown.selected)
 	var saved_grade: String = data.get("grade", "VB")
 	if grade_dropdown:
 		var grades: Array[String] = V_GRADES if current_discipline == "bouldering" else YDS_GRADES
 		var idx: int = grades.find(saved_grade)
 		if idx >= 0: grade_dropdown.select(idx); _on_grade_changed(idx)
-	if speed_time_input: speed_time_input.value = speed_time_limit
 
 	if "belayer_position" in data and data["belayer_position"]:
 		var bd: Dictionary = data["belayer_position"]
@@ -2786,7 +2710,7 @@ func _load_level_from_file(path: String) -> bool:
 	var env: Node = get_node_or_null("/root/EnvironmentConfig")
 	if is_instance_valid(env):
 		var en: String = data.get("environment", "gym")
-		var types: Array = env.get_all_environment_types()
+		var types: Array = env.get_playable_environment_types()
 		var matched: bool = false
 		for i in types.size():
 			if env.get_environment_name(types[i]).to_lower() == en.to_lower():
@@ -2931,7 +2855,7 @@ func _on_clear():
 	for cp in crashpads_container.get_children(): cp.queue_free()
 	if wall and wall.has_method("reset_polygon"): wall.reset_polygon()
 	_hold_modifiers.clear(); _close_props_panel(); custom_spawn_hold = null
-	current_discipline = "bouldering"; speed_time_limit = 60.0; _clear_belayer_marker()
+	current_discipline = "bouldering"; _clear_belayer_marker()
 	_destroy_rope_visual()
 	placing_belayer = false
 	if discipline_dropdown: discipline_dropdown.select(0); _on_discipline_changed(0)
@@ -3024,18 +2948,17 @@ func undo_last_action():
 # ═══════════════════════════════════════════════════════════════════════════
 
 func _draw():
-	var is_night = current_weather < WEATHER_NAMES.size() and WEATHER_NAMES[current_weather] == "Night"
-	var grid_col  = Color(0.60,0.60,0.70,0.50) if is_night else Color(0.42,0.42,0.48,0.30)
-	var major_col = Color(0.62,0.66,0.76,0.55) if is_night else Color(0.46,0.47,0.55,0.38)
-	var bdr_col   = Color(0.55,0.75,1.00,0.65) if is_night else Color(1.0, 1.0, 1.0, 0.22)
+	var grid_col  = Color(0.42,0.42,0.48,0.30)
+	var major_col = Color(0.46,0.47,0.55,0.38)
+	var bdr_col   = Color(1.0, 1.0, 1.0, 0.22)
 
 	draw_rect(Rect2(CANVAS_MIN_X, CANVAS_MIN_Y,
 		CANVAS_MAX_X-CANVAS_MIN_X, CANVAS_MAX_Y-CANVAS_MIN_Y), bdr_col, false, 2.0)
 
 	var bounds = _get_route_bounds()
 	if bounds.valid:
-		draw_rect(Rect2(bounds.min, bounds.size), Color(0.30,0.50,0.80, 0.38 if is_night else 0.22), true)
-		draw_rect(Rect2(bounds.min, bounds.size), Color(0.40,0.70,1.00, 0.75 if is_night else 0.55), false, 3.0)
+		draw_rect(Rect2(bounds.min, bounds.size), Color(0.30,0.50,0.80, 0.22), true)
+		draw_rect(Rect2(bounds.min, bounds.size), Color(0.40,0.70,1.00, 0.55), false, 3.0)
 
 	if belayer_position != Vector2.ZERO and not is_testing:
 		draw_circle(belayer_position, 15, Color(1,0.5,0,0.25))

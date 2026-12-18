@@ -130,8 +130,8 @@ func test_editor_core() -> void:
 		route_total += paths.size()
 	_check(not groups.is_empty(), "route browser has a shipped catalogue")
 	_check(empty_groups == 0, "no empty collection group can render in the browser")
-	_check(route_total == 18, "browser lists the 18 shipped routes (got " + str(route_total) + ")")
-	_check(editor.WEATHER_NAMES.size() == 8 and not editor.WEATHER_NAMES.has("Wind"),
+	_check(route_total == 14, "browser lists the 14 shipped routes (got " + str(route_total) + ")")
+	_check(editor.WEATHER_NAMES.size() == 7 and not editor.WEATHER_NAMES.has("Night") and not editor.WEATHER_NAMES.has("Wind"),
 		"weather picker only offers validator-supported values")
 
 	_log += "RESULT: " + str(_checks - _failures) + "/" + str(_checks) + " checks passed, " + str(_failures) + " failed"

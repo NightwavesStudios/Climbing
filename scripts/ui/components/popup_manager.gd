@@ -57,12 +57,6 @@ func _build_popup_configs() -> void:
 			"save_key":   "falling_holds_popup",
 			"priority":   0,
 		},
-		{
-			"image_path": "res://assets/images/popups/project.png",
-			"condition":  _popup_cond_project,
-			"save_key":   "project_popup",
-			"priority":   0,
-		},
 	]
 
 # ── Level-specific popup conditions ──────────────────────────────────────
@@ -84,8 +78,6 @@ static func _popup_cond_roped(level_path: String) -> bool:
 static func _popup_cond_falling_holds(level_path: String) -> bool:
 	return level_path.ends_with("tutorial_08.json")
 
-static func _popup_cond_project(level_path: String) -> bool:
-	return level_path.ends_with("tutorial_11.json")
 
 # ── Public API ───────────────────────────────────────────────────────────
 

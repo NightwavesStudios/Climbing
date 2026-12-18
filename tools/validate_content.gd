@@ -12,29 +12,26 @@ extends SceneTree
 const COLLECTIONS_PATH := "res://data/collections.json"
 const LEVELS_ROOT := "res://data/levels/"
 
-## Environment strings are the lowercase display names from EnvironmentConfig
-## (e.g. "deep water solo"), which is what level JSON stores.
-const KNOWN_ENVIRONMENTS := [
-	"gym", "granite", "sandstone", "building", "ice", "deep water solo",
-	"wood gym", "cave", "mountaineering", "desert", "jungle", "big wall",
-]
+## Environment strings are the lowercase display names from EnvironmentConfig.
+## Only the five playable environments are valid. Menu Sunset is menu-only.
+const KNOWN_ENVIRONMENTS := ["gym", "granite", "sandstone", "ice", "building"]
 
 const KNOWN_HOLD_TYPES := [
 	"JUG", "START", "TOP", "CRIMP", "SLOPER", "POCKET", "FOOT",
 	"WINDOW", "LEDGE", "UNDERCLING",
 ]
 
-const KNOWN_MODIFIERS := [
-	"falling", "undercling", "soft_hold", "moving",
-	"switching", "hidden", "slippery", "hot", "fragile",
-]
+const KNOWN_MODIFIERS := ["falling", "undercling", "soft_hold", "moving"]
 
-const KNOWN_DISCIPLINES := ["bouldering", "roped", "speed", "deep_water_solo"]
+const KNOWN_DISCIPLINES := ["bouldering", "roped"]
 
+# Indices follow WeatherModifier.WeatherType. Wind (7) stays in code but is
+# opened to routes in Phase 2, so the validator allows 0..6 for now.
 const WEATHER_NAMES := {
-	0: "", 1: "rain", 2: "dark", 3: "snow", 4: "lightning",
-	5: "fog", 6: "hail", 7: "sandstorm",
+	0: "", 1: "rain", 2: "snow", 3: "lightning", 4: "fog",
+	5: "hail", 6: "sandstorm", 7: "wind",
 }
+const MAX_WEATHER_INDEX := 6
 
 var _errors: int = 0
 var _warnings: int = 0
@@ -188,8 +185,8 @@ func _validate_level(path: String, expected_env: String, grade_range: Dictionary
 		var weather_name := String(WEATHER_NAMES.get(weather, ""))
 		if not weather_name.is_empty() and not _declared_mechanics.has(weather_name):
 			_warn("%s: weather '%s' is not declared by the collection" % [label, weather_name])
-	if weather < 0 or weather > 7:
-		_error("%s: weather index %d out of range 0..7" % [label, weather])
+	if weather < 0 or weather > MAX_WEATHER_INDEX:
+		_error("%s: weather index %d out of range 0..%d" % [label, weather, MAX_WEATHER_INDEX])
 	else:
 		_used_weather[WEATHER_NAMES[weather]] = true
 

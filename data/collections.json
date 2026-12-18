@@ -8,7 +8,7 @@
 			"order": 0,
 			"environment": "gym",
 			"level_dir": "tutorial",
-			"target_levels": 14,
+			"target_levels": 12,
 			"grade_range": {
 				"v": [
 					"VB",
