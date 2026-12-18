@@ -356,15 +356,3 @@ func _close_dialog(name: String):
 	pass
 func _on_clear():
 	pass
-func _notify(text: String, is_error: bool = false):
-	pass
-func _label(text: String, size: int, color: Color) -> Label:
-	return null
-func _panel_style(alpha: float = 0.98) -> StyleBoxFlat:
-	return null
-func _style_line_edit(le: LineEdit):
-	pass
-func _make_action_button(text: String, color: Color, cb: Callable) -> Button:
-	return null
-func _make_flat_button(text: String, min_size: Vector2) -> Button:
-	return null

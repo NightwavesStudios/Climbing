@@ -5,17 +5,6 @@ extends Node
 
 signal input_method_changed(is_controller: bool)
 
-## Friendly display labels for rebindable actions (used in settings UI).
-const ACTION_LABELS: Dictionary = {
-	"select_left": "Left Hand",
-	"select_right": "Right Hand",
-	"select_left_foot": "Left Foot",
-	"select_right_foot": "Right Foot",
-	"restart": "Restart Climb",
-	"route_view": "Route View (Tab)",
-	"ui_cancel": "Pause / Cancel",
-}
-
 var is_using_controller: bool = false
 
 # Track the last input event time to detect controller vs keyboard
@@ -56,7 +45,7 @@ func _on_joy_connection_changed(_device: int, _connected: bool) -> void:
 
 ## Returns the human-readable label for an action (e.g. "Left Hand").
 func get_action_label(action: String) -> String:
-	return ACTION_LABELS.get(action, action.capitalize())
+	return SettingsSchema.action_label(action)
 
 
 ## Returns the best display name for an action's primary input,

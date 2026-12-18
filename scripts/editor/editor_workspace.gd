@@ -680,7 +680,3 @@ func save_undo_state():
 	pass
 func undo_last_action():
 	pass
-func _notify(text: String, is_error: bool = false):
-	pass
-func _snap(pos: Vector2) -> Vector2:
-	return Vector2.ZERO

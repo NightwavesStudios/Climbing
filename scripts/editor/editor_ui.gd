@@ -1,4 +1,4 @@
-extends "res://scripts/editor/editor_base.gd"
+extends "res://scripts/editor/editor_widgets.gd"
 
 func _ready():
 	_setup_audio()
@@ -724,26 +724,4 @@ func _on_open_level_browser():
 func _on_clear():
 	pass
 func _on_back_pressed():
-	pass
-func _notify(text: String, is_error: bool = false):
-	pass
-func _label(text: String, size: int, color: Color) -> Label:
-	return null
-func _bar_sep(parent: HBoxContainer):
-	pass
-func _style_line_edit(le: LineEdit):
-	pass
-func _make_option_button(min_w: int) -> OptionButton:
-	return null
-func _style_option_button(ob: OptionButton):
-	pass
-func _make_action_button(text: String, color: Color, cb: Callable) -> Button:
-	return null
-func _make_flat_button(text: String, min_size: Vector2) -> Button:
-	return null
-func _drawer_col(parent: HBoxContainer, title: String) -> VBoxContainer:
-	return null
-func _drawer_row(parent: VBoxContainer, lbl_text: String) -> HBoxContainer:
-	return null
-func _drawer_vsep(parent: HBoxContainer):
 	pass

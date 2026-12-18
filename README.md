@@ -35,7 +35,7 @@ godot --path . scenes/menus/splash_screen.tscn   # run directly
 
 ## Verifying
 
-Both checks run headless and are safe in CI:
+All checks run headless and are safe in CI:
 
 ```bash
 # Script lint — compiles every .gd and reports the ones that fail
@@ -74,6 +74,15 @@ res://
 ├── tests/                      # headless test suite + runner
 └── tools/                      # content validator
 ```
+
+### Script layers
+
+Large systems use small inheritance layers: a `*_base.gd` file owns state and
+constants, middle layers own one method group, and the original script path
+remains the leaf class used by scenes and autoloads. Base layers keep short
+forward declarations for methods defined in their child layers. Shared editor
+widgets live in `editor_widgets.gd`; shared settings keys, option lists, keybind
+parsing and input labels live in `SettingsSchema` (`systems/settings_schema.gd`).
 
 ### UI style
 

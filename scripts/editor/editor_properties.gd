@@ -354,19 +354,3 @@ func get_hold_type(hold: Node2D) -> String:
 	return ""
 func save_undo_state():
 	pass
-func _notify(text: String, is_error: bool = false):
-	pass
-func _snap(pos: Vector2) -> Vector2:
-	return Vector2.ZERO
-func _world_to_screen(world_pos: Vector2) -> Vector2:
-	return Vector2.ZERO
-func _label(text: String, size: int, color: Color) -> Label:
-	return null
-func _panel_style(alpha: float = 0.98) -> StyleBoxFlat:
-	return null
-func _hsep() -> HSeparator:
-	return null
-func _style_option_button(ob: OptionButton):
-	pass
-func _make_flat_button(text: String, min_size: Vector2) -> Button:
-	return null

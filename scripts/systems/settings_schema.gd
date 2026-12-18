@@ -17,6 +17,16 @@ const REBINDABLE_ACTIONS: Array[String] = [
 	"ui_cancel",
 ]
 
+const ACTION_LABELS: Dictionary = {
+	"select_left": "Left Hand",
+	"select_right": "Right Hand",
+	"select_left_foot": "Left Foot",
+	"select_right_foot": "Right Foot",
+	"restart": "Restart Climb",
+	"route_view": "Route View (Tab)",
+	"ui_cancel": "Pause / Cancel",
+}
+
 const FPS_CAP_VALUES: Array[int] = [0, 30, 60, 120, 144]
 
 const WINDOW_MODES: Array[int] = [
@@ -52,6 +62,10 @@ static func parse_keybind(value: Variant) -> InputEvent:
 	if value is String:
 		return str_to_var(value) as InputEvent
 	return null
+
+
+static func action_label(action: String) -> String:
+	return ACTION_LABELS.get(action, action.capitalize())
 
 
 static func event_label(event: InputEvent) -> String:
