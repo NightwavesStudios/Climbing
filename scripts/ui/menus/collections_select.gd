@@ -60,7 +60,7 @@ func _build_cards() -> void:
 		card.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		card.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		card.add_theme_font_size_override("font_size", CARD_FONT_SIZE)
-		# Long names ("Deep Water Solo") wrap inside the card instead of clipping.
+		# Long collection names wrap inside the card instead of clipping.
 		card.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 		var icon := _load_texture(String(data.get("icon", "")))

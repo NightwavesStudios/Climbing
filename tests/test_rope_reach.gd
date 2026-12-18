@@ -29,6 +29,24 @@ func _finish() -> void:
 	print(_log)
 	assert(_failures == 0, "ROPE_REACH_TESTLOG: " + _log.replace("\n", " | "))
 
+## The climber script is split into inheritance layers. Read every layer so
+## source checks see the full class.
+func _character_source() -> String:
+	var out := ""
+	for path in [
+		"res://scripts/player/character_base.gd",
+		"res://scripts/player/character_control.gd",
+		"res://scripts/player/character_motion.gd",
+		"res://scripts/player/character_grabs.gd",
+		"res://scripts/player/character.gd",
+	]:
+		var chunk := FileAccess.get_file_as_string(path)
+		var marker := chunk.find("\n# --- Forward declarations")
+		if marker >= 0:
+			chunk = chunk.substr(0, marker)
+		out += chunk + "\n"
+	return out
+
 
 ## HELD-state routing: the catch-state machine exposes HELD so character.gd
 ## can distinguish "rope caught" vs "rope falling" / "rope snapping taut".
@@ -36,10 +54,7 @@ func test_rope_reach_method_exists() -> void:
 	var character_script: Script = load("res://scripts/player/character.gd")
 	_check(character_script != null, "character.gd loads")
 	var src: String = ""
-	var f: FileAccess = FileAccess.open("res://scripts/player/character.gd", FileAccess.READ)
-	if f != null:
-		src = f.get_as_text()
-		f.close()
+	src = _character_source()
 	_check(src.find("_apply_airborne_reach") >= 0,
 		"character.gd defines _apply_airborne_reach (constant auto-reach while airborne)")
 	_check(src.find("_nearest_reachable_hold_for") >= 0,
@@ -62,10 +77,7 @@ func test_held_state_dispatch_is_wired_up() -> void:
 ## hands-only auto-recovery.
 func test_reach_only_targets_hands() -> void:
 	var src: String = ""
-	var f: FileAccess = FileAccess.open("res://scripts/player/character.gd", FileAccess.READ)
-	if f != null:
-		src = f.get_as_text()
-		f.close()
+	src = _character_source()
 	# Slice to the function body
 	var start := src.find("func _apply_airborne_reach")
 	_check(start >= 0, "_apply_airborne_reach exists")
@@ -93,10 +105,7 @@ func test_reach_only_targets_hands() -> void:
 ## (rope_system is active).
 func test_overload_check_relents_while_rope_supports() -> void:
 	var src: String = ""
-	var f: FileAccess = FileAccess.open("res://scripts/player/character.gd", FileAccess.READ)
-	if f != null:
-		src = f.get_as_text()
-		f.close()
+	src = _character_source()
 	var start := src.find("func _check_limb_overload")
 	_check(start >= 0, "_check_limb_overload exists")
 	var end   := src.find("\nfunc ", start + 1)
@@ -123,10 +132,7 @@ func test_overload_check_relents_while_rope_supports() -> void:
 ## the constant hold-hunting begin, and it runs every frame (no cooldown).
 func test_reach_waits_for_initial_fall_then_runs() -> void:
 	var src: String = ""
-	var f: FileAccess = FileAccess.open("res://scripts/player/character.gd", FileAccess.READ)
-	if f != null:
-		src = f.get_as_text()
-		f.close()
+	src = _character_source()
 	# No cooldown / fall-distance gating should remain.
 	_check(src.find("_rope_reach_cooldown") < 0,
 		"no reach cooldown gate remains")
@@ -162,10 +168,7 @@ func test_reach_waits_for_initial_fall_then_runs() -> void:
 ## holds out to the SIDE.
 func test_reach_uses_comfortable_radius() -> void:
 	var src: String = ""
-	var f: FileAccess = FileAccess.open("res://scripts/player/character.gd", FileAccess.READ)
-	if f != null:
-		src = f.get_as_text()
-		f.close()
+	src = _character_source()
 	var start := src.find("func _apply_airborne_reach")
 	var end   := src.find("\nfunc ", start + 1)
 	var body  := src.substr(start, end - start)
@@ -190,10 +193,7 @@ func test_reach_uses_comfortable_radius() -> void:
 ## penalty spikes pressure to failure and rips the hand straight back off.
 func test_recovery_grab_grips_hard() -> void:
 	var src: String = ""
-	var f: FileAccess = FileAccess.open("res://scripts/player/character.gd", FileAccess.READ)
-	if f != null:
-		src = f.get_as_text()
-		f.close()
+	src = _character_source()
 	_check(src.find("ROPE_CATCH_GRIP_BOOST") >= 0 and src.find("ROPE_CATCH_GRIP_TIME") >= 0,
 		"strong-grip constants exist for rope-recovery grabs")
 	# attempt_grab must take a from_rope_reach flag.
@@ -220,10 +220,7 @@ func test_recovery_grab_grips_hard() -> void:
 ## The two hands must not sit in the exact same place or act identically.
 func test_hands_act_differently() -> void:
 	var src: String = ""
-	var f: FileAccess = FileAccess.open("res://scripts/player/character.gd", FileAccess.READ)
-	if f != null:
-		src = f.get_as_text()
-		f.close()
+	src = _character_source()
 	var start := src.find("func _apply_airborne_reach")
 	var end   := src.find("\nfunc ", start + 1)
 	var body  := src.substr(start, end - start)
@@ -240,10 +237,7 @@ func test_hands_act_differently() -> void:
 ## the nearest hold out there (a larger seek radius) and never latch on.
 func test_reach_strains_when_nothing_in_range() -> void:
 	var src: String = ""
-	var f: FileAccess = FileAccess.open("res://scripts/player/character.gd", FileAccess.READ)
-	if f != null:
-		src = f.get_as_text()
-		f.close()
+	src = _character_source()
 	_check(src.find("ROPE_SEEK_REACH_MULT") >= 0, "seek radius constant exists")
 	var start := src.find("func _apply_airborne_reach")
 	var end   := src.find("\nfunc ", start + 1)
@@ -264,10 +258,7 @@ func test_reach_strains_when_nothing_in_range() -> void:
 ## reach starts hunting for holds.
 func test_reach_has_settle_delay() -> void:
 	var src: String = ""
-	var f: FileAccess = FileAccess.open("res://scripts/player/character.gd", FileAccess.READ)
-	if f != null:
-		src = f.get_as_text()
-		f.close()
+	src = _character_source()
 	_check(src.find("ROPE_REACH_DELAY") >= 0, "ROPE_REACH_DELAY constant exists")
 	# The HELD branch must gate the reach on the delay, hanging meanwhile.
 	var dstart := src.find("func _apply_natural_limb_positions")
@@ -285,10 +276,7 @@ func test_reach_has_settle_delay() -> void:
 ## arms sweep over holds to the sides as well.
 func test_rope_swing_exists_and_is_damped() -> void:
 	var src: String = ""
-	var f: FileAccess = FileAccess.open("res://scripts/player/character.gd", FileAccess.READ)
-	if f != null:
-		src = f.get_as_text()
-		f.close()
+	src = _character_source()
 	_check(src.find("_update_rope_swing") >= 0,
 		"character.gd defines _update_rope_swing")
 	var start := src.find("func _update_rope_swing")
@@ -315,10 +303,7 @@ func test_rope_swing_exists_and_is_damped() -> void:
 ## hand (which makes the arm look robotic).
 func test_reach_uses_ik_elbow_bend() -> void:
 	var src: String = ""
-	var f: FileAccess = FileAccess.open("res://scripts/player/character.gd", FileAccess.READ)
-	if f != null:
-		src = f.get_as_text()
-		f.close()
+	src = _character_source()
 	var start := src.find("func _apply_airborne_reach")
 	var end   := src.find("\nfunc ", start + 1)
 	var body  := src.substr(start, end - start)
@@ -339,10 +324,7 @@ func test_reach_uses_ik_elbow_bend() -> void:
 ## the target, not when the target is merely near the shoulder.
 func test_reach_reseeds_cursor_and_grabs_when_hand_arrives() -> void:
 	var src: String = ""
-	var f: FileAccess = FileAccess.open("res://scripts/player/character.gd", FileAccess.READ)
-	if f != null:
-		src = f.get_as_text()
-		f.close()
+	src = _character_source()
 	# Dispatcher must clear the arm cursor during the fall / stretch.
 	var dstart := src.find("func _apply_natural_limb_positions")
 	var dend   := src.find("\nfunc ", dstart + 1)

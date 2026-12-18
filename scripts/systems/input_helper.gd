@@ -5,17 +5,6 @@ extends Node
 
 signal input_method_changed(is_controller: bool)
 
-## All actions that the player can rebind — used by settings UI and loader.
-const ALL_REBINDABLE_ACTIONS: Array[String] = [
-	"select_left",
-	"select_right",
-	"select_left_foot",
-	"select_right_foot",
-	"restart",
-	"route_view",
-	"ui_cancel",
-]
-
 ## Friendly display labels for rebindable actions (used in settings UI).
 const ACTION_LABELS: Dictionary = {
 	"select_left": "Left Hand",
@@ -81,61 +70,22 @@ func get_action_key_name(action: String, prefer_controller: bool = false) -> Str
 	if prefer_controller or is_using_controller:
 		for e in events:
 			if e is InputEventJoypadButton:
-				return _get_joypad_button_name(e.button_index)
+				return SettingsSchema.joypad_button_name(e.button_index)
 			if e is InputEventJoypadMotion:
-				return _get_joypad_axis_name(e.axis, e.axis_value)
+				return SettingsSchema.joypad_axis_name(e.axis, e.axis_value)
 
 	# Fallback to keyboard
 	for e in events:
 		if e is InputEventKey:
 			return e.as_text_physical_keycode()
 		if e is InputEventMouseButton:
-			return _get_mouse_button_name(e.button_index)
+			return SettingsSchema.mouse_button_name(e.button_index)
 
 	# If no keyboard event, return the first joypad event
 	for e in events:
 		if e is InputEventJoypadButton:
-			return _get_joypad_button_name(e.button_index)
+			return SettingsSchema.joypad_button_name(e.button_index)
 
 	return "(unknown)"
 
 
-static func _get_joypad_button_name(button: int) -> String:
-	match button:
-		0:  return "Cross (A)"
-		1:  return "Circle (B)"
-		2:  return "Square (X)"
-		3:  return "Triangle (Y)"
-		4:  return "L1 (LB)"
-		5:  return "R1 (RB)"
-		6:  return "L2 (LT)"
-		7:  return "R2 (RT)"
-		8:  return "Select"
-		9:  return "Start"
-		10: return "L3 (LS)"
-		11: return "R3 (RS)"
-		12: return "D-Pad Up"
-		13: return "D-Pad Down"
-		14: return "D-Pad Left"
-		15: return "D-Pad Right"
-		_:   return "Button %d" % button
-
-
-static func _get_joypad_axis_name(axis: int, value: float) -> String:
-	var dir := "Left" if value < 0 else "Right"
-	match axis:
-		0:  return "LS %s" % dir
-		1:  return "LS %s" % ("Up" if value < 0 else "Down")
-		2:  return "RS %s" % ("Left" if value < 0 else "Right")
-		3:  return "RS %s" % ("Up" if value < 0 else "Down")
-		4:  return "L2 Axis"
-		5:  return "R2 Axis"
-		_:  return "Axis %d %s" % [axis, dir]
-
-
-static func _get_mouse_button_name(button: int) -> String:
-	match button:
-		MOUSE_BUTTON_LEFT:    return "Left Click"
-		MOUSE_BUTTON_RIGHT:   return "Right Click"
-		MOUSE_BUTTON_MIDDLE:  return "Middle Click"
-		_:                    return "Mouse %d" % button

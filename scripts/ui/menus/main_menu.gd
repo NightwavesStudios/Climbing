@@ -1,10 +1,7 @@
 ## main_menu.gd – attach to your MainMenu Control node.
 extends Control
 
-const PREFS_PATH        := "user://prefs.cfg"
 const DEMO_NOTICE_KEY   := "demo_notice_seen"
-
-const FPS_CAP_VALUES: Array[int] = [0, 30, 60, 120, 144]
 
 const ENTRY_DURATION    := 0.45  # duration of each element's tween
 
@@ -155,7 +152,7 @@ func _on_button_pressed() -> void:
 func _show_demo_notice_if_needed() -> void:
 	# Check if already dismissed — only show once.
 	var cfg := ConfigFile.new()
-	cfg.load(PREFS_PATH)
+	cfg.load(SettingsSchema.PREFS_PATH)
 	if cfg.get_value("popups", DEMO_NOTICE_KEY, false):
 		return
 
@@ -201,9 +198,9 @@ func _show_demo_notice_if_needed() -> void:
 func _on_demo_notice_dismissed() -> void:
 	# Mark as seen so it never shows again.
 	var cfg := ConfigFile.new()
-	cfg.load(PREFS_PATH)
+	cfg.load(SettingsSchema.PREFS_PATH)
 	cfg.set_value("popups", DEMO_NOTICE_KEY, true)
-	cfg.save(PREFS_PATH)
+	cfg.save(SettingsSchema.PREFS_PATH)
 
 	if not demo_notice or not is_instance_valid(demo_notice):
 		return

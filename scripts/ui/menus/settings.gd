@@ -4,9 +4,6 @@ extends Control
 #  CONSTANTS
 # ─────────────────────────────────────────────
 const MASTER_BUS        := 0
-const SETTINGS_PATH     := "user://settings.cfg"
-const PREFS_PATH        := "user://prefs.cfg"
-const DEFAULT_VOLUME    := 0.5
 
 const MAIN_MENU_SCENE   := "res://scenes/menus/main_menu.tscn"
 
@@ -15,25 +12,6 @@ const MAIN_MENU_SCENE   := "res://scenes/menus/main_menu.tscn"
 ## main menu. Empty means the default (main menu).
 static var return_scene: String = ""
 
-const REBINDABLE_ACTIONS: Array[String] = [
-	"select_left",
-	"select_right",
-	"select_left_foot",
-	"select_right_foot",
-	"restart",
-	"route_view",
-	"ui_cancel",
-]
-
-# Maps OptionButton index → Engine.max_fps value (0 = unlimited)
-const FPS_CAP_VALUES: Array[int] = [0, 30, 60, 120, 144]
-
-# Maps OptionButton index → DisplayServer window mode
-const WINDOW_MODES: Array[int] = [
-	DisplayServer.WINDOW_MODE_WINDOWED,
-	DisplayServer.WINDOW_MODE_FULLSCREEN,
-	DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN,
-]
 
 # ─────────────────────────────────────────────
 #  NODE REFS
@@ -75,7 +53,7 @@ func _exit_tree() -> void:
 #  KEYBIND UI
 # ─────────────────────────────────────────────
 func _build_keybind_ui() -> void:
-	for action in REBINDABLE_ACTIONS:
+	for action in SettingsSchema.REBINDABLE_ACTIONS:
 		var row := HBoxContainer.new()
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
@@ -96,31 +74,6 @@ func _build_keybind_ui() -> void:
 func _get_action_key_label(action: String) -> String:
 	# Use InputHelper to get the best label for the current input method
 	return InputHelper.get_action_key_name(action)
-
-func _get_event_label(event: InputEvent) -> String:
-	if event is InputEventKey:
-		return event.as_text_physical_keycode()
-	elif event is InputEventMouseButton:
-		match event.button_index:
-			MOUSE_BUTTON_LEFT:            return "Mouse Left"
-			MOUSE_BUTTON_RIGHT:           return "Mouse Right"
-			MOUSE_BUTTON_MIDDLE:          return "Mouse Middle"
-			MOUSE_BUTTON_WHEEL_UP:        return "Mouse Wheel Up"
-			MOUSE_BUTTON_WHEEL_DOWN:      return "Mouse Wheel Down"
-			MOUSE_BUTTON_WHEEL_LEFT:      return "Mouse Wheel Left"
-			MOUSE_BUTTON_WHEEL_RIGHT:     return "Mouse Wheel Right"
-			_:                             return "Mouse Button %d" % event.button_index
-	elif event is InputEventJoypadButton:
-		# e.g. "Joypad Button 0 (PS Cross)" — keep it compact
-		var raw := event.as_text()
-		# Strip the "Joypad " prefix Godot adds so it reads "Button 0 (PS Cross)"
-		if raw.begins_with("Joypad "):
-			return raw.trim_prefix("Joypad ")
-		return raw
-	elif event is InputEventJoypadMotion:
-		var dir := "+" if event.axis_value > 0 else "-"
-		return "Axis %d %s" % [event.axis, dir]
-	return "(unknown)"
 
 # ─────────────────────────────────────────────
 #  REBIND LOGIC
@@ -162,7 +115,7 @@ func _input(event: InputEvent) -> void:
 		new_event.physical_keycode = event.physical_keycode
 		InputMap.action_erase_events(_listening_action)
 		InputMap.action_add_event(_listening_action, new_event)
-		_action_buttons[_listening_action].text = _get_event_label(new_event)
+		_action_buttons[_listening_action].text = SettingsSchema.event_label(new_event)
 		_stop_listening()
 		get_viewport().set_input_as_handled()
 
@@ -179,7 +132,7 @@ func _input(event: InputEvent) -> void:
 		new_event.button_index = event.button_index
 		InputMap.action_erase_events(_listening_action)
 		InputMap.action_add_event(_listening_action, new_event)
-		_action_buttons[_listening_action].text = _get_event_label(new_event)
+		_action_buttons[_listening_action].text = SettingsSchema.event_label(new_event)
 		_stop_listening()
 		get_viewport().set_input_as_handled()
 
@@ -189,7 +142,7 @@ func _input(event: InputEvent) -> void:
 		new_event.button_index = event.button_index
 		InputMap.action_erase_events(_listening_action)
 		InputMap.action_add_event(_listening_action, new_event)
-		_action_buttons[_listening_action].text = _get_event_label(new_event)
+		_action_buttons[_listening_action].text = SettingsSchema.event_label(new_event)
 		_stop_listening()
 		get_viewport().set_input_as_handled()
 
@@ -214,19 +167,19 @@ func _on_save_pressed() -> void:
 	cfg.set_value("video",       "vsync_enabled",    vsync_toggle.button_pressed)
 	cfg.set_value("performance", "fps_cap_index",    fps_cap_option.selected)
 
-	for action in REBINDABLE_ACTIONS:
+	for action in SettingsSchema.REBINDABLE_ACTIONS:
 		for e in InputMap.action_get_events(action):
 			cfg.set_value("keybinds", action, var_to_str(e))
 			break
 
-	if cfg.save(SETTINGS_PATH) != OK:
-		push_error("Settings save failed: %s" % SETTINGS_PATH)
+	if cfg.save(SettingsSchema.SETTINGS_PATH) != OK:
+		push_error("Settings save failed: %s" % SettingsSchema.SETTINGS_PATH)
 	else:
-		print("Settings saved: ", SETTINGS_PATH)
+		print("Settings saved: ", SettingsSchema.SETTINGS_PATH)
 
 func load_settings() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(SETTINGS_PATH) != OK:
+	if cfg.load(SettingsSchema.SETTINGS_PATH) != OK:
 		print("No settings file — applying defaults.")
 		_apply_window_mode(1)
 		window_mode_option.select(1)
@@ -236,8 +189,8 @@ func load_settings() -> void:
 		fps_cap_option.select(0)
 		_apply_fps_cap(0)
 		_sync_fps_cap_disabled(true)
-		volume_slider.set_value_no_signal(DEFAULT_VOLUME)
-		AudioServer.set_bus_volume_db(MASTER_BUS, linear_to_db(DEFAULT_VOLUME))
+		volume_slider.set_value_no_signal(SettingsSchema.DEFAULT_VOLUME)
+		AudioServer.set_bus_volume_db(MASTER_BUS, linear_to_db(SettingsSchema.DEFAULT_VOLUME))
 		return
 
 	# --- Audio ---
@@ -267,17 +220,9 @@ func load_settings() -> void:
 	_sync_fps_cap_disabled(vsync_on)
 
 	# --- Keybinds ---
-	for action in REBINDABLE_ACTIONS:
+	for action in SettingsSchema.REBINDABLE_ACTIONS:
 		if cfg.has_section_key("keybinds", action):
-			var val = cfg.get_value("keybinds", action)
-			var ev: InputEvent
-			if val is int:
-				# Backward compat: old format stored physical_keycode as int
-				ev = InputEventKey.new()
-				ev.physical_keycode = val as Key
-			elif val is String:
-				ev = str_to_var(val) as InputEvent
-
+			var ev := SettingsSchema.parse_keybind(cfg.get_value("keybinds", action))
 			if ev:
 				InputMap.action_erase_events(action)
 				InputMap.action_add_event(action, ev)
@@ -290,21 +235,19 @@ func load_settings() -> void:
 #  APPLY HELPERS  (single source of truth)
 # ─────────────────────────────────────────────
 func _apply_window_mode(index: int) -> void:
-	if index >= 0 and index < WINDOW_MODES.size():
-		DisplayServer.window_set_mode(WINDOW_MODES[index])
-	else:
+	if index < 0 or index >= SettingsSchema.WINDOW_MODES.size():
 		push_warning("Invalid window mode index: %d" % index)
+		return
+	SettingsSchema.apply_window_mode(index)
 
 func _apply_vsync(enabled: bool) -> void:
-	DisplayServer.window_set_vsync_mode(
-		DisplayServer.VSYNC_ENABLED if enabled else DisplayServer.VSYNC_DISABLED
-	)
+	SettingsSchema.apply_vsync(enabled)
 
 func _apply_fps_cap(index: int) -> void:
-	if index >= 0 and index < FPS_CAP_VALUES.size():
-		Engine.max_fps = FPS_CAP_VALUES[index]
-	else:
+	if index < 0 or index >= SettingsSchema.FPS_CAP_VALUES.size():
 		push_warning("Invalid FPS cap index: %d" % index)
+		return
+	SettingsSchema.apply_fps_cap(index)
 
 # Disable/enable the FPS cap dropdown to match VSync state.
 func _sync_fps_cap_disabled(vsync_on: bool) -> void:
@@ -366,7 +309,7 @@ func _on_reset_data_dialog_confirmed() -> void:
 	prefs.set_value("popups",       "zoom_popup",                false)
 	prefs.set_value("popups",       "roped_popup",               false)
 	prefs.set_value("popups",       "falling_holds_popup",       false)
-	prefs.save(PREFS_PATH)
+	prefs.save(SettingsSchema.PREFS_PATH)
 
 	print("Settings: all progress data reset.")
 	reset_btn.text = "Data Reset!"

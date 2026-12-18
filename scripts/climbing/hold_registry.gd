@@ -3,8 +3,6 @@ extends Node
 ## Just add a .tscn file to res://scenes/holds/ and it auto-registers!
 ## Hold behavior (difficulty, rest, snap mode, etc.) is defined here — not in ClimbingHold.
 
-const HOLD_FOLDER = "res://scenes/holds/"
-
 var hold_scenes: Dictionary = {}     # type_name -> PackedScene
 var hold_metadata: Dictionary = {}   # type_name -> { path, filename, display_name, config }
 
@@ -211,28 +209,6 @@ func _register_all_holds() -> void:
 # =============================================================================
 # TYPE EXTRACTION
 # =============================================================================
-func _extract_type_from_filename(filename: String) -> String:
-	"""Extract hold type from filename"""
-	var base_name = filename.get_basename().to_upper()
-
-	base_name = base_name.replace("HOLD_", "")
-	base_name = base_name.replace("_HOLD", "")
-
-	# Check against all known config keys first (most accurate)
-	for key in HOLD_CONFIGS.keys():
-		if key in base_name:
-			return key
-
-	# Fallbacks for special naming
-	if "TOP" in base_name or "TOPOUT" in base_name or "TOP_OUT" in base_name:
-		return "TOP"
-	if "FOOT" in base_name:
-		return "FOOT"
-	if "SLOP" in base_name:
-		return "SLOPER"
-
-	return base_name
-
 func _format_display_name(type_name: String) -> String:
 	return type_name.capitalize()
 

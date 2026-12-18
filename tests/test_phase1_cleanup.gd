@@ -63,7 +63,7 @@ func test_scope_stays_cut() -> void:
 
 	_check(ClimbingDiscipline.Type.keys() == ["BOULDERING", "ROPED"],
 		"only bouldering and roped disciplines remain")
-	var editor_script: GDScript = load("res://scripts/editor/level_editor.gd")
+	var editor_script: GDScript = load("res://scripts/editor/editor_base.gd")
 	var constants: Dictionary = editor_script.get_script_constant_map() if editor_script else {}
 	var weather_names: Array = constants.get("WEATHER_NAMES", [])
 	_check(weather_names.size() == 7, "editor weather list has 7 entries")
