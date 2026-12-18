@@ -58,12 +58,63 @@ func _initialize() -> void:
 		total_target += int(def.get("target_levels", 0))
 		total_found += found
 
+	_validate_asset_manifest()
+
 	print("───────────────")
 	print("Levels on disk: %d / %d planned" % [total_found, total_target])
 	print("Levels parsed : %d" % _levels_seen)
 	print("Warnings: %d   Errors: %d" % [_warnings, _errors])
 	print("RESULT: %s" % ("PASS" if _errors == 0 else "FAIL"))
 	quit(0 if _errors == 0 else 1)
+
+## The agreed Phase 1 art list. Every entry marked ready must exist; every
+## entry has a known status and environment so the list stays honest.
+func _validate_asset_manifest() -> void:
+	var path := "res://data/asset_manifest.json"
+	if not FileAccess.file_exists(path):
+		_error("asset manifest missing: " + path)
+		return
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		_error("asset manifest cannot be opened")
+		return
+	var json := JSON.new()
+	if json.parse(file.get_as_text()) != OK or not json.data is Dictionary:
+		_error("asset manifest is not valid JSON")
+		file.close()
+		return
+	file.close()
+	var entries: Array = (json.data as Dictionary).get("assets", [])
+	var seen_ids: Dictionary = {}
+	var ready := 0
+	var planned := 0
+	for entry in entries:
+		if not entry is Dictionary:
+			_error("asset manifest: entry is not an object")
+			continue
+		var id := String(entry.get("id", ""))
+		var env := String(entry.get("env", ""))
+		var asset_path := String(entry.get("path", ""))
+		var status := String(entry.get("status", ""))
+		if id.is_empty() or seen_ids.has(id):
+			_error("asset manifest: missing or duplicate id '%s'" % id)
+		seen_ids[id] = true
+		if not KNOWN_ENVIRONMENTS.has(env) and env != "overlay":
+			_error("asset manifest: unknown environment '%s' on '%s'" % [env, id])
+		if not asset_path.begins_with("res://assets/"):
+			_error("asset manifest: bad path '%s' on '%s'" % [asset_path, id])
+		if not ["ready", "planned", "optional"].has(status):
+			_error("asset manifest: bad status '%s' on '%s'" % [status, id])
+		elif status == "ready":
+			ready += 1
+			if not ResourceLoader.exists(asset_path) and not FileAccess.file_exists(asset_path):
+				_error("asset manifest: ready asset missing: " + asset_path)
+		else:
+			if status == "planned":
+				planned += 1
+			if ResourceLoader.exists(asset_path) or FileAccess.file_exists(asset_path):
+				_warn("asset manifest: '%s' exists — mark it ready" % asset_path)
+	print("\n── Art manifest — %d ready, %d planned" % [ready, planned])
 
 func _load_collections() -> Array:
 	if not FileAccess.file_exists(COLLECTIONS_PATH):

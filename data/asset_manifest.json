@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "note": "Planned and ready art for Climbing Simplified. Update status to ready when the file lands.",
+  "assets": [
+    { "id": "gym-jug", "env": "gym", "path": "res://assets/images/holds/gym/jug.png", "status": "ready" },
+    { "id": "gym-crimp", "env": "gym", "path": "res://assets/images/holds/gym/crimp.png", "status": "ready" },
+    { "id": "gym-sloper", "env": "gym", "path": "res://assets/images/holds/gym/sloper.png", "status": "ready" },
+    { "id": "gym-pocket", "env": "gym", "path": "res://assets/images/holds/gym/pocket.png", "status": "ready" },
+    { "id": "gym-foothold", "env": "gym", "path": "res://assets/images/holds/gym/foothold.png", "status": "ready" },
+    { "id": "gym-start", "env": "gym", "path": "res://assets/images/holds/gym/start_hold.png", "status": "ready" },
+    { "id": "gym-top", "env": "gym", "path": "res://assets/images/holds/gym/finish_hold.png", "status": "ready" },
+
+    { "id": "granite-jug", "env": "granite", "path": "res://assets/images/holds/granite/granite-jug.png", "status": "ready" },
+    { "id": "granite-crimp", "env": "granite", "path": "res://assets/images/holds/granite/granite-crimp.png", "status": "ready" },
+    { "id": "granite-sloper", "env": "granite", "path": "res://assets/images/holds/granite/granite-sloper.png", "status": "ready" },
+    { "id": "granite-pocket", "env": "granite", "path": "res://assets/images/holds/granite/granite-pocket.png", "status": "ready" },
+    { "id": "granite-foothold", "env": "granite", "path": "res://assets/images/holds/granite/granite-foothold.png", "status": "ready" },
+
+    { "id": "sandstone-jug", "env": "sandstone", "path": "res://assets/images/holds/sandstone/sandstone-jug.png", "status": "ready" },
+    { "id": "sandstone-crimp", "env": "sandstone", "path": "res://assets/images/holds/sandstone/sandstone-crimp.png", "status": "ready" },
+    { "id": "sandstone-sloper", "env": "sandstone", "path": "res://assets/images/holds/sandstone/sandstone-sloper.png", "status": "ready" },
+    { "id": "sandstone-pocket", "env": "sandstone", "path": "res://assets/images/holds/sandstone/sandstone-pocket.png", "status": "ready" },
+    { "id": "sandstone-foothold", "env": "sandstone", "path": "res://assets/images/holds/sandstone/sandstone-foothold.png", "status": "ready" },
+    { "id": "sandstone-crack", "env": "sandstone", "path": "res://assets/images/holds/sandstone/sandstone-crack.png", "status": "planned", "purpose": "Crack hold (hand/foot rest hold)" },
+
+    { "id": "ice-jug", "env": "ice", "path": "res://assets/images/holds/ice/ice-jug.png", "status": "ready" },
+    { "id": "ice-crimp", "env": "ice", "path": "res://assets/images/holds/ice/ice-crimp.png", "status": "planned" },
+    { "id": "ice-sloper", "env": "ice", "path": "res://assets/images/holds/ice/ice-sloper.png", "status": "planned" },
+    { "id": "ice-pocket", "env": "ice", "path": "res://assets/images/holds/ice/ice-pocket.png", "status": "planned" },
+    { "id": "ice-foothold", "env": "ice", "path": "res://assets/images/holds/ice/ice-foothold.png", "status": "planned" },
+    { "id": "ice-start", "env": "ice", "path": "res://assets/images/holds/ice/ice-start.png", "status": "planned" },
+    { "id": "ice-top", "env": "ice", "path": "res://assets/images/holds/ice/ice-top.png", "status": "planned" },
+
+    { "id": "building-window", "env": "building", "path": "res://assets/images/holds/building/window.png", "status": "ready" },
+    { "id": "building-ledge", "env": "building", "path": "res://assets/images/holds/building/ledge.png", "status": "ready" },
+    { "id": "building-foot", "env": "building", "path": "res://assets/images/holds/building/building-foot.png", "status": "planned" },
+    { "id": "building-start", "env": "building", "path": "res://assets/images/holds/building/building-start.png", "status": "planned" },
+    { "id": "building-top", "env": "building", "path": "res://assets/images/holds/building/building-top.png", "status": "planned" },
+
+    { "id": "overlay-soft-hold-1", "env": "overlay", "path": "res://assets/images/holds/overlays/soft_hold_damage_1.png", "status": "planned" },
+    { "id": "overlay-soft-hold-2", "env": "overlay", "path": "res://assets/images/holds/overlays/soft_hold_damage_2.png", "status": "planned" },
+    { "id": "overlay-soft-hold-3", "env": "overlay", "path": "res://assets/images/holds/overlays/soft_hold_damage_3.png", "status": "planned" },
+    { "id": "overlay-moving-cue", "env": "overlay", "path": "res://assets/images/holds/overlays/moving_cue.png", "status": "planned" },
+    { "id": "overlay-ice-frost", "env": "overlay", "path": "res://assets/images/holds/overlays/ice_frost.png", "status": "optional" },
+    { "id": "free-solo-banner", "env": "overlay", "path": "res://assets/images/identity/free_solo_banner.png", "status": "optional" },
+    { "id": "free-solo-icon", "env": "overlay", "path": "res://assets/images/identity/free_solo_icon.png", "status": "optional" }
+  ]
+}

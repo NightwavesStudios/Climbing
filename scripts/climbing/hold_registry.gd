@@ -133,7 +133,20 @@ const HOLD_CONFIGS = {
 		"display_name": "Window",
 		"sloper_drain": false,
 		"wall_types": ["building"],  # building walls only — not gym, granite, or sandstone
-		"max_limbs": 4,    
+		"max_limbs": 4,
+	},
+	"LEDGE": {
+		"difficulty": 1.0,
+		"rest_value": 8.0,
+		"snap_to_point": false,
+		"is_pocket": false,
+		"is_foothold": false,
+		"is_start": false,
+		"is_top_out": false,
+		"display_name": "Ledge",
+		"sloper_drain": false,
+		"wall_types": ["building"],
+		"max_limbs": 4,
 	},
 }
 
