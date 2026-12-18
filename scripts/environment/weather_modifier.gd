@@ -578,17 +578,7 @@ func _trigger_lightning_strike() -> void:
 		_lightning_audio.play()
 
 func _generate_bolt(start: Vector2, end: Vector2, segments: int) -> Array[Vector2]:
-	var pts: Array[Vector2] = []
-	pts.append(start)
-	var dir  := (end - start).normalized()
-	var perp := Vector2(-dir.y, dir.x)
-	for i in range(1, segments):
-		var t      := float(i) / float(segments)
-		var base   := start.lerp(end, t)
-		var jitter := _drop_rng.randf_range(-lightning_jitter, lightning_jitter) * (1.0 - t * 0.5)
-		pts.append(base + perp * jitter)
-	pts.append(end)
-	return pts
+	return WeatherParticles.generate_bolt(_drop_rng, start, end, segments, lightning_jitter)
 
 
 # =============================================================================
@@ -612,18 +602,8 @@ func _init_hail() -> void:
 	_rebuild_hail_packed()
 
 func _make_hailstone(spread: bool) -> Dictionary:
-	var b       := _get_draw_bounds()
-	var layer   := _drop_rng.randi() % LAYERS
-	var depth_t := float(layer) / float(LAYERS - 1)
-	var x       := _drop_rng.randf_range(b.x - 100.0, b.x + b.z + 100.0)
-	var y       := _drop_rng.randf_range(b.y, b.y + b.w) if spread \
-				   else b.y - _drop_rng.randf() * 120.0
-	return {
-		"x": x, "y": y, "layer": layer,
-		"radius": lerp(hail_min_radius, hail_max_radius, depth_t) * (0.7 + _drop_rng.randf() * 0.6),
-		"speed":  hail_speed * lerp(0.65, 1.0, depth_t) * (0.80 + _drop_rng.randf() * 0.40),
-		"alpha":  (0.55 + _drop_rng.randf() * 0.35) * lerp(0.5, 1.0, depth_t),
-	}
+	return WeatherParticles.make_hailstone(_drop_rng, _get_draw_bounds(), LAYERS,
+		hail_min_radius, hail_max_radius, hail_speed, spread)
 
 func _rebuild_hail_packed() -> void:
 	for i in range(LAYERS):
@@ -653,26 +633,8 @@ func _init_sandstorm() -> void:
 	_rebuild_sand_packed()
 
 func _make_sand_particle(spread: bool) -> Dictionary:
-	var b       := _get_draw_bounds()
-	var layer   := _drop_rng.randi() % LAYERS
-	var depth_t := float(layer) / float(LAYERS - 1)
-	# Spread vertically across the whole sky+ground area; enter from left when recycling
-	var x := _drop_rng.randf_range(b.x, b.x + b.z) if spread \
-			  else b.x - _drop_rng.randf() * 300.0
-	var y := _drop_rng.randf_range(b.y, b.y + b.w)
-	return {
-		"x":     x,
-		"y":     y,
-		"layer": layer,
-		# Streak length varies a lot — some very long wisps, some short specks
-		"len":   lerp(sandstorm_min_len, sandstorm_max_len, depth_t)
-				 * (0.4 + _drop_rng.randf() * 0.9),
-		"speed": sandstorm_speed * lerp(0.5, 1.0, depth_t)
-				 * (0.65 + _drop_rng.randf() * 0.70),
-		# Tiny vertical drift — keeps particles distributed, not all on one y band
-		"vy":    (_drop_rng.randf() - 0.5) * 18.0,
-		"alpha": (0.25 + _drop_rng.randf() * 0.50) * lerp(0.35, 1.0, depth_t),
-	}
+	return WeatherParticles.make_sand_particle(_drop_rng, _get_draw_bounds(), LAYERS,
+		sandstorm_min_len, sandstorm_max_len, sandstorm_speed, spread)
 
 func _rebuild_sand_packed() -> void:
 	for i in range(LAYERS): _sand_lines[i].clear()
@@ -699,26 +661,8 @@ func _init_wind() -> void:
 	_rebuild_wind_packed()
 
 func _make_wind_particle(spread: bool) -> Dictionary:
-	var b       := _get_draw_bounds()
-	var layer   := _drop_rng.randi() % LAYERS
-	var depth_t := float(layer) / float(LAYERS - 1)
-	# Spread across the whole visible area; recycle from left edge
-	var x := _drop_rng.randf_range(b.x, b.x + b.z) if spread \
-			  else b.x - _drop_rng.randf() * 300.0
-	var y := _drop_rng.randf_range(b.y, b.y + b.w)
-	return {
-		"x":     x,
-		"y":     y,
-		"layer": layer,
-		# Long thin air-flow streaks
-		"len":   lerp(wind_min_len, wind_max_len, depth_t)
-				 * (0.5 + _drop_rng.randf() * 0.8),
-		"speed": wind_speed * lerp(0.5, 1.0, depth_t)
-				 * (0.65 + _drop_rng.randf() * 0.70),
-		# Tiny vertical drift — keeps streaks spread across the screen
-		"vy":    (_drop_rng.randf() - 0.5) * 14.0,
-		"alpha": (0.20 + _drop_rng.randf() * 0.45) * lerp(0.35, 1.0, depth_t),
-	}
+	return WeatherParticles.make_wind_particle(_drop_rng, _get_draw_bounds(), LAYERS,
+		wind_min_len, wind_max_len, wind_speed, spread)
 
 func _rebuild_wind_packed() -> void:
 	for i in range(LAYERS): _wind_lines[i].clear()

@@ -899,22 +899,12 @@ func simulate_physics(delta: float) -> void:
 		com_velocity += Vector2(randf_range(-20, 20), 30) * 0.05
 	last_held_limbs = total_held
 
-	var wdata    = _query_water(com_position, com_velocity)
-	var in_water = wdata["in_water"] as bool
-	if in_water:
-		var drag:     Vector2 = wdata["drag"]
-		var buoyancy: float   = wdata["buoyancy"]
-		com_velocity.x *= drag.x
-		com_velocity.y *= drag.y
-		com_velocity.y -= buoyancy * delta
-
 	if held_hand_count > 0:
 		com_velocity.y += GRAVITY * delta * (0.15 if held_foot_count > 0 else 0.18)
 	else:
-		com_velocity.y += GRAVITY * delta * (0.4 if in_water else 1.4)
-		if not in_water:
-			for s in _feet:
-				if s.hold: release_limb(s)
+		com_velocity.y += GRAVITY * delta * 1.4
+		for s in _feet:
+			if s.hold: release_limb(s)
 
 	if rope_system != null and not is_instance_valid(rope_system):
 		rope_system = null
@@ -964,7 +954,7 @@ func simulate_physics(delta: float) -> void:
 	_update_grab_animations()
 	_pin_held_limbs()
 
-	com_velocity *= pow(0.88 if in_water else BODY_DRAG, delta * 60.0)
+	com_velocity *= pow(BODY_DRAG, delta * 60.0)
 	_apply_limb_drag(delta)
 
 
@@ -2063,8 +2053,7 @@ func get_highest_hand_y() -> float:
 # =============================================================================
 
 func check_fall_detection(delta: float) -> void:
-	var in_water = _query_water(com_position, com_velocity)["in_water"] as bool
-	if _count_held_limbs() == 0 and com_velocity.y > FALL_VELOCITY_THRESHOLD and not in_water:
+	if _count_held_limbs() == 0 and com_velocity.y > FALL_VELOCITY_THRESHOLD:
 		fall_timer += delta
 		if fall_timer >= FALL_DETECTION_TIME:
 			# ── Track fall ──────────────────────────────────────────────────
@@ -2158,141 +2147,11 @@ var _shadow_node: Node2D = null
 # =============================================================================
 
 func _outline_color(col: Color) -> Color:
-	var lum = col.r * 0.299 + col.g * 0.587 + col.b * 0.114
-	var r   = lerp(col.r, lum, figure_outline_darken * 0.3)
-	var g   = lerp(col.g, lum, figure_outline_darken * 0.3)
-	var b   = lerp(col.b, lum, figure_outline_darken * 0.3)
-	r = lerp(r, 0.0, figure_outline_darken)
-	g = lerp(g, 0.0, figure_outline_darken)
-	b = lerp(b, 0.0, figure_outline_darken)
-	return Color(r, g, b, figure_outline_alpha)
+	return CharacterFigure.outline_color(self, col)
 
 
 func _draw_stick_figure() -> void:
-	var skin_color    = Color("#C68642")
-	var shirt_color   = Color("#2E4A6B")
-	var pants_color   = Color("#1A1A2E")
-	var shoe_color    = Color("d89418ff")
-	var harness_color = Color("#E8A020")
-
-	var pump_flush = Color(0.85, 0.35, 0.3)
-	var lh_pump    = _get_limb_pump_factor(lh.pressure)
-	var rh_pump    = _get_limb_pump_factor(rh.pressure)
-	var lf_pump    = _get_limb_pump_factor(lf.pressure)
-	var rf_pump    = _get_limb_pump_factor(rf.pressure)
-	var lh_skin    = skin_color.lerp(pump_flush, lh_pump)
-	var rh_skin    = skin_color.lerp(pump_flush, rh_pump)
-	var lf_shoe    = shoe_color.lerp(pump_flush, lf_pump)
-	var rf_shoe    = shoe_color.lerp(pump_flush, rf_pump)
-	var lf_pants   = pants_color.lerp(pump_flush, lf_pump)
-	var rf_pants   = pants_color.lerp(pump_flush, rf_pump)
-
-	var lh_scale = _lh_draw_scale
-	var rh_scale = _rh_draw_scale
-	var lf_scale = _lf_draw_scale
-	var rf_scale = _rf_draw_scale
-
-	# Wind visuals: free limbs trail downwind + flutter, and the torso leans
-	# into the storm. Purely cosmetic — physics positions are untouched.
-	var t_wind   = Time.get_ticks_msec() * 0.001
-	var lh_drift = _get_wind_limb_drift(lh, t_wind)
-	var rh_drift = _get_wind_limb_drift(rh, t_wind)
-	var lf_drift = _get_wind_limb_drift(lf, t_wind)
-	var rf_drift = _get_wind_limb_drift(rf, t_wind)
-	var wind_lean = _wind_influence * WIND_VISUAL_BODY_LEAN * signf(_get_wind_force_world().x)
-
-	var lhd = lh.node.position + lh.shake_offset + lh.visual_offset + _lh_hover_jitter + lh_drift
-	var rhd = rh.node.position + rh.shake_offset + rh.visual_offset + _rh_hover_jitter + rh_drift
-	var lfd = lf.node.position + lf.shake_offset + lf.visual_offset + _lf_hover_jitter + lf_drift
-	var rfd = rf.node.position + rf.shake_offset + rf.visual_offset + _rf_hover_jitter + rf_drift
-
-	# Knees follow a fraction of the drift so legs/arms trail like a ribbon
-	# instead of pivoting rigidly.
-	var lh_knee = _lh_joint.position + lh_drift * WIND_VISUAL_KNEE_FOLLOW
-	var rh_knee = _rh_joint.position + rh_drift * WIND_VISUAL_KNEE_FOLLOW
-	var lf_knee = _lf_joint.position + lf_drift * WIND_VISUAL_KNEE_FOLLOW
-	var rf_knee = _rf_joint.position + rf_drift * WIND_VISUAL_KNEE_FOLLOW
-
-	var head_pos  = Vector2(wind_lean, HEAD_OFFSET)
-	var left_sh   = Vector2(-SHOULDER_OFFSET + wind_lean, 0)
-	var right_sh  = Vector2( SHOULDER_OFFSET + wind_lean, 0)
-	var left_hip  = Vector2(-HIP_OFFSET + wind_lean * 0.5, HIP_DOWN)
-	var right_hip = Vector2( HIP_OFFSET + wind_lean * 0.5, HIP_DOWN)
-	var hip_pos   = Vector2(wind_lean * 0.5, HIP_DOWN)
-	var left_sl   = left_sh.lerp(lh_knee,  0.35)
-	var right_sl  = right_sh.lerp(rh_knee, 0.35)
-
-	var ow = figure_outline_width
-
-	# ── OUTLINE PASS ─────────────────────────────────────────────────────────
-	if figure_outline_enabled:
-		var oc_pants   = _outline_color(pants_color)
-		var oc_shoe    = _outline_color(shoe_color)
-		var oc_shirt   = _outline_color(shirt_color)
-		var oc_harness = _outline_color(harness_color)
-		var oc_skin    = _outline_color(skin_color)
-		var oc_lf_pants = _outline_color(lf_pants)
-		var oc_rf_pants = _outline_color(rf_pants)
-		var oc_lf_shoe  = _outline_color(lf_shoe)
-		var oc_rf_shoe  = _outline_color(rf_shoe)
-		var oc_lh_skin  = _outline_color(lh_skin)
-		var oc_rh_skin  = _outline_color(rh_skin)
-
-		draw_line(left_hip,  lf_knee, oc_lf_pants, (12.0 + ow) * lf_scale)
-		draw_circle(lf_knee, (5.0 + ow * 0.5) * lf_scale, oc_lf_pants)
-		draw_line(lf_knee, lfd, oc_lf_pants, (11.0 + ow) * lf_scale)
-		draw_circle(lfd, (9.0 + ow * 0.5) * lf_scale, oc_lf_shoe)
-		draw_line(right_hip, rf_knee, oc_rf_pants, (12.0 + ow) * rf_scale)
-		draw_circle(rf_knee, (5.0 + ow * 0.5) * rf_scale, oc_rf_pants)
-		draw_line(rf_knee, rfd, oc_rf_pants, (11.0 + ow) * rf_scale)
-		draw_circle(rfd, (9.0 + ow * 0.5) * rf_scale, oc_rf_shoe)
-		draw_line(left_hip,  right_hip,        oc_pants,    17.0 + ow)
-		draw_line(left_hip,  right_hip,        oc_harness,   4.0 + ow * 0.5)
-		draw_line(hip_pos,   Vector2.ZERO,     oc_shirt,    19.0 + ow)
-		draw_line(Vector2.ZERO, head_pos + Vector2(0, 16), oc_shirt, 17.0 + ow)
-		for pt in [left_sh, right_sh, lh_knee, rh_knee]:
-			draw_circle(pt, 5.0 + ow * 0.5, oc_shirt)
-		draw_line(left_sh,   left_sl,            oc_shirt, (12.0 + ow) * lh_scale)
-		draw_line(left_sl,   lh_knee, oc_lh_skin,  (12.0 + ow) * lh_scale)
-		draw_circle(lh_knee, (5.0 + ow * 0.5) * lh_scale, oc_lh_skin)
-		draw_line(lh_knee, lhd, oc_lh_skin, (10.0 + ow) * lh_scale)
-		draw_circle(lhd, (8.0 + ow * 0.5) * lh_scale, _outline_color(lh_skin))
-		draw_line(right_sh,  right_sl,           oc_shirt, (12.0 + ow) * rh_scale)
-		draw_line(right_sl,  rh_knee, oc_rh_skin,  (12.0 + ow) * rh_scale)
-		draw_circle(rh_knee, (5.0 + ow * 0.5) * rh_scale, oc_rh_skin)
-		draw_line(rh_knee, rhd, oc_rh_skin, (10.0 + ow) * rh_scale)
-		draw_circle(rhd, (8.0 + ow * 0.5) * rh_scale, _outline_color(rh_skin))
-		draw_line(head_pos + Vector2(0, 14), head_pos + Vector2(0, 4), oc_skin, 10.0 + ow)
-		draw_circle(head_pos, 16.0 + ow * 0.5, oc_skin)
-
-	# ── FILL PASS ─────────────────────────────────────────────────────────────
-	draw_line(left_hip,  lf_knee, lf_pants, 12.0 * lf_scale)
-	draw_circle(lf_knee, 5 * lf_scale, lf_pants)
-	draw_line(lf_knee, lfd, lf_pants, 11.0 * lf_scale)
-	draw_circle(lfd, 9 * lf_scale, lf_shoe)
-	draw_line(right_hip, rf_knee, rf_pants, 12.0 * rf_scale)
-	draw_circle(rf_knee, 5 * rf_scale, rf_pants)
-	draw_line(rf_knee, rfd, rf_pants, 11.0 * rf_scale)
-	draw_circle(rfd, 9 * rf_scale, rf_shoe)
-	draw_line(left_hip,  right_hip,        pants_color,   17.0)
-	draw_line(left_hip,  right_hip,        harness_color,  4.0)
-	draw_line(hip_pos,   Vector2.ZERO,     shirt_color,   19.0)
-	draw_line(Vector2.ZERO, head_pos + Vector2(0, 16), shirt_color, 17.0)
-	draw_circle(left_sh,  5, shirt_color)
-	draw_line(left_sh,   left_sl,            shirt_color, 12.0 * lh_scale)
-	draw_line(left_sl,   lh_knee, lh_skin,  12.0 * lh_scale)
-	draw_circle(lh_knee, 5 * lh_scale, lh_skin)
-	draw_line(lh_knee, lhd, lh_skin, 10.0 * lh_scale)
-	draw_circle(lhd, 8 * lh_scale, lh_skin)
-	draw_circle(right_sh, 5, shirt_color)
-	draw_line(right_sh,  right_sl,           shirt_color, 12.0 * rh_scale)
-	draw_line(right_sl,  rh_knee, rh_skin,  12.0 * rh_scale)
-	draw_circle(rh_knee, 5 * rh_scale, rh_skin)
-	draw_line(rh_knee, rhd, rh_skin, 10.0 * rh_scale)
-	draw_circle(rhd, 8 * rh_scale, rh_skin)
-	draw_line(head_pos + Vector2(0, 14), head_pos + Vector2(0, 4), skin_color, 10.0)
-	draw_circle(head_pos, 16, skin_color)
-	# removed: pulsing blue circle at center of climber
+	CharacterFigure.draw_stick_figure(self)
 
 # =============================================================================
 #  ENVIRONMENT
@@ -2381,14 +2240,6 @@ func _get_wind_limb_drift(s: LimbState, t: float) -> Vector2:
 		sin(t * WIND_VISUAL_FLUTTER_RATE + phase),
 		cos(t * WIND_VISUAL_FLUTTER_RATE * 0.8 + phase) * 0.7)
 	return (Vector2(dir, 0.0) * WIND_VISUAL_DRIFT + fl * WIND_VISUAL_FLUTTER) * _wind_influence
-
-
-func _query_water(pos: Vector2, vel: Vector2) -> Dictionary:
-	var dwall: Node2D = get_tree().get_first_node_in_group("environment_walls")
-	if dwall and dwall.has_method("check_water_collision"):
-		return dwall.check_water_collision(pos, vel)
-	return {"in_water": false, "depth": 0.0, "surface_y": 0.0,
-			"drag": Vector2(1.0, 1.0), "buoyancy": 0.0}
 
 
 func _get_light_info() -> Dictionary:

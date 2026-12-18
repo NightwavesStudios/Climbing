@@ -42,9 +42,6 @@ const EDGE_CLICK_DISTANCE = 15.0
 const CLOUD_COUNT  = 10
 const CLOUD_LAYERS = 3
 
-const SPLASH_DURATION      = 1.4
-const SPLASH_DROPLET_COUNT = 22
-
 const REDRAW_INTERVAL = 1.0 / 12.0   # 12 fps — background doesn't need 60 fps
 const REDRAW_INTERVAL_FAST = 1.0 / 30.0  # 30 fps when weather is active (smoother sync with weather_modifier)
 
@@ -94,14 +91,6 @@ var time_of_day_override: int = -1
 # Clouds
 var _clouds:       Array[Dictionary] = []
 var _cloud_time:   float             = 0.0
-
-# Water
-var _water_time:      float = 0.0
-var _player_in_water: bool  = false
-var _splashes:        Array[Dictionary] = []
-
-signal player_entered_water(depth: float)
-signal player_exited_water
 
 # Weather
 var weather_modifier: WeatherModifier = null
@@ -153,11 +142,9 @@ func _process(delta: float) -> void:
 		return
 	_redraw_timer -= interval  # subtract, don't reset — smooth timing
 
-	# Always advance animated state so clouds, water, etc. keep moving.
+	# Always advance animated state so clouds keep moving.
 	_cloud_time += interval
-	_water_time += interval
 	_update_clouds(interval)
-	_update_splashes(interval)
 
 	# Redraw every tick so background (sky, mountains, clouds, wall) stays
 	# in sync with the camera.  The old has_animation gate meant the wall
@@ -271,51 +258,6 @@ func _update_clouds(delta: float) -> void:
 			_clouds[i] = _make_cloud(rng, false)
 		else:
 			_clouds[i] = c
-
-# ─────────────────────────────────────────────────────────────────────────────
-# SPLASH SYSTEM
-# ─────────────────────────────────────────────────────────────────────────────
-
-func spawn_splash(world_pos: Vector2, entry_velocity: float) -> void:
-	var rng        := RandomNumberGenerator.new()
-	rng.seed        = int(world_pos.x * 7.0 + _water_time * 1000.0) ^ 0xBEEF
-	var splash_spd := clampf(abs(entry_velocity) * 0.55, 120.0, 600.0)
-	var droplets:  Array = []
-	for i in SPLASH_DROPLET_COUNT:
-		var side       := 1.0 if (i % 2 == 0) else -1.0
-		var frac       := float(i) / float(SPLASH_DROPLET_COUNT)
-		var angle_rad  := deg_to_rad(30.0 + frac * 70.0) * side
-		var spd_frac   := 0.5 + rng.randf() * 0.5
-		var drop_size  := (2.5 + rng.randf() * 4.5) * (1.6 if frac < 0.15 else 1.0)
-		var max_life   := 0.4 + rng.randf() * 0.6
-		droplets.append({
-			"x": world_pos.x + rng.randf_range(-8.0, 8.0), "y": world_pos.y,
-			"vx": sin(angle_rad) * splash_spd * spd_frac,
-			"vy": -cos(angle_rad) * splash_spd * spd_frac * (0.6 + rng.randf() * 0.4),
-			"life": max_life, "max_life": max_life, "size": drop_size,
-		})
-	_splashes.append({ "pos": world_pos, "time": 0.0, "droplets": droplets, "ring_radius": 0.0 })
-
-func _update_splashes(delta: float) -> void:
-	var gravity    := 800.0
-	var to_remove: Array = []
-	for i in _splashes.size():
-		var s := _splashes[i]
-		s["time"]        += delta
-		s["ring_radius"] += delta * 120.0
-		var all_dead := true
-		for d in s["droplets"]:
-			d["life"] -= delta
-			if d["life"] > 0.0:
-				all_dead = false
-				d["x"] += d["vx"] * delta
-				d["y"] += d["vy"] * delta
-				d["vy"] += gravity * delta
-				if d["y"] > s["pos"].y + 10.0: d["life"] = 0.0
-		if s["time"] > SPLASH_DURATION or all_dead:
-			to_remove.append(i)
-	for i in range(to_remove.size() - 1, -1, -1):
-		_splashes.remove_at(to_remove[i])
 
 # ─────────────────────────────────────────────────────────────────────────────
 # EDITOR API
@@ -464,15 +406,11 @@ func _draw() -> void:
 		_draw_wall_material_texture()
 	if current_environment == "ice" and _env.get("has_ice_sheen", false) and rb < 0.85:
 		_draw_ice_wall_sheen()
-	if _env.get("has_water", false): _draw_underwater_wall_depth()
 	if show_bolt_holes:
 		if use_polygon_mode and control_points.size() >= 3: draw_bolt_holes_on_polygon()
 		else:                                               draw_bolt_holes(wall_min, wall_max)
 	if is_granite and not use_polygon_mode and rb < 0.80: draw_granite_texture()
 	if ground_enabled: _draw_ground()
-	if _env.get("has_water", false):
-		_draw_water_surface()
-		_draw_splashes()
 	if is_in_editor and use_polygon_mode and control_points.size() > 0: _draw_control_points()
 	if is_in_editor and edit_mode and use_polygon_mode:                  _draw_edge_highlights()
 
@@ -1367,7 +1305,6 @@ func _draw_ground() -> void:
 	match _env.get("ground_type","grass"):
 		"grass","grass_dusk","grass_night": _draw_ground_grass()
 		"gym_floor":                        _draw_ground_gym()
-		"water":                            _draw_ground_water()
 		"city_street":                      _draw_ground_city()
 		"sand","sand_dusk","sand_night":    _draw_ground_sand()
 		"ice_snow":                         _draw_ground_ice_snow()
@@ -1574,127 +1511,6 @@ func _draw_ground_ice_snow() -> void:
 	_draw_grad_quad(left,ground_y-1.0,width,ground_y+18.0,Color(sh.r,sh.g,sh.b,0.20*(1.0-rb*0.4)),Color(sh.r,sh.g,sh.b,0.0))
 	var hc:=ct.darkened(wall_outline_darken+0.05); hc.a=minf(wall_outline_darken*2.4,1.0)
 	draw_line(Vector2(left,ground_y),Vector2(right,ground_y),hc,wall_outline_width,true)
-
-func _draw_ground_water() -> void:
-	var left  := _bg_left(); var right := _bg_right(); var width := right - left
-	draw_rect(Rect2(Vector2(left,ground_y),Vector2(width,99999.0)),Color(0.01,0.06,0.16),true)
-	for di in 10:
-		var t:=float(di)/9.0
-		draw_rect(Rect2(Vector2(left,ground_y+di*144.0),Vector2(width,145.0)),
-				  Color(lerp(0.06,0.01,t),lerp(0.32,0.04,t),lerp(0.62,0.10,t)),true)
-	for ci in 5:
-		var cs:=(_scenery_seed^0x3C00)+ci*17
-		var cx:=left+_hf(cs)*width; var cw:=30.0+_hf(cs+2)*60.0; var cdep:=200.0+_hf(cs+3)*300.0
-		var pts:=PackedVector2Array([Vector2(cx-cw*0.5,ground_y),Vector2(cx+cw*0.5,ground_y),Vector2(cx+cw*0.8,ground_y+cdep),Vector2(cx-cw*0.8,ground_y+cdep)])
-		_safe_draw_polygon(pts,Color(0.30,0.65,0.90,0.04+_hf(cs+1)*0.04))
-
-# ─────────────────────────────────────────────────────────────────────────────
-# WATER SURFACE + SPLASHES
-# ─────────────────────────────────────────────────────────────────────────────
-
-func _draw_water_surface() -> void:
-	if not wall_valid: return
-	var bl:=_bg_left(); var br:=_bg_right(); var width:=br-bl
-	var t:=_water_time
-	for di in 5:
-		var t0:=float(di)/5.0; var t1:=float(di+1)/5.0
-		_draw_grad_quad(bl,ground_y+t0*160.0,width,ground_y+t1*160.0,Color(0.02,0.22,0.50,lerp(0.55,0.0,t0)),Color(0.01,0.10,0.28,lerp(0.55,0.0,t1)))
-	for ci in 6:
-		var cs:=(_scenery_seed^0x4C00)+ci*29
-		var phase:=t*(0.7+_hf(cs+3)*0.8)+_hf(cs+4)*TAU
-		_draw_oval(bl+_hf(cs)*width+sin(t*(0.3+_hf(cs+5)*0.4)+float(ci))*20.0,
-				   ground_y+18.0+_hf(cs+2)*80.0,35.0+_hf(cs+1)*80.0,
-				   (35.0+_hf(cs+1)*80.0)*0.3,Color(0.4,0.75,1.0,maxf(0.0,0.04+0.04*sin(phase))))
-	var segs:=35; var step:=width/float(segs)  # reduced for performance
-	for wi in 4:
-		var freq:=0.008+wi*0.003; var speed:=0.55+wi*0.30; var amp:=11.0-wi*2.2
-		var ph:=t*speed+wi*1.3
-		var wcol: Color = [Color(0.04,0.24,0.52,0.80),Color(0.06,0.30,0.60,0.86),Color(0.10,0.38,0.68,0.90),Color(0.14,0.46,0.72,0.94)][wi]
-		var pts:=PackedVector2Array(); pts.append(Vector2(bl,ground_y+300.0))
-		for si in segs+1:
-			var x:=bl+si*step
-			pts.append(Vector2(x,ground_y-2.0+wi*3.0-sin(x*freq+ph)*amp-sin(x*freq*1.618+ph*0.7)*amp*0.38-sin(x*freq*3.14+ph*1.3)*amp*0.14))
-		pts.append(Vector2(br,ground_y+300.0))
-		_safe_draw_polygon(pts,wcol)
-	for si in 80:
-		var sx:=bl+si*(width/80.0); var sy:=ground_y-sin(sx*0.011+t*0.9)*9.0-sin(sx*0.019+t*0.55)*3.5
-		var sa:=maxf(0.0,sin(sx*0.011+t*0.9))*0.50
-		if sa>0.06: draw_circle(Vector2(sx,sy),3.0+sin(float(si)*2.1)*1.4,Color(0.92,0.97,1.0,sa))
-	for fi in 70:
-		var fx:=bl+fi*(width/70.0); var fy:=ground_y-sin(fx*0.011+t*0.95)*9.5-sin(fx*0.018+t*0.6)*4.0-1.0
-		var fa:=maxf(0.0,sin(fx*0.011+t*0.95))*0.38
-		if fa>0.05: draw_circle(Vector2(fx,fy),4.0+sin(float(fi)*2.3)*2.0,Color(1.0,1.0,1.0,fa))
-
-func _draw_splashes() -> void:
-	for s in _splashes:
-		var ring_r: float = s["ring_radius"]
-		if ring_r < 250.0:
-			var last_pt:=Vector2.ZERO
-			for ri in 25:
-				var angle:=(float(ri)/25.0)*TAU
-				var pt:=Vector2(s["pos"].x+cos(angle)*ring_r, s["pos"].y+sin(angle)*ring_r*0.35)
-				if ri>0: draw_line(last_pt,pt,Color(0.7,0.88,1.0,(1.0-ring_r/250.0)*0.50),1.2,true)
-				last_pt=pt
-		for d in s["droplets"]:
-			if d["life"]<=0.0: continue
-			var lf: float = d["life"]/d["max_life"]; var alpha: float = lf*0.80; var dp:=Vector2(d["x"],d["y"])
-			var spd:=Vector2(d["vx"],d["vy"]).length()
-			if spd>80.0:
-				draw_line(dp, dp-Vector2(d["vx"],d["vy"]).normalized()*min(spd*0.04,12.0), Color(0.7,0.88,1.0,alpha*0.45),1.1,true)
-			draw_circle(dp, d["size"]*lf, Color(0.82,0.94,1.0,alpha))
-			if d["size"]>3.0: draw_circle(dp, d["size"]*lf*0.4, Color(1.0,1.0,1.0,alpha*0.65))
-
-func check_water_collision(player_pos: Vector2, player_velocity: Vector2) -> Dictionary:
-	if not _env.get("has_water",false) or not wall_valid or ground_y == 0.0:
-		return {"in_water":false,"depth":0.0,"surface_y":0.0,"drag":Vector2(1,1),"buoyancy":0.0}
-	var t:=_water_time
-	var sy:=ground_y-sin(player_pos.x*0.011+t*0.95)*9.5-sin(player_pos.x*0.018+t*0.6)*4.0
-	var depth:=maxf(0.0,player_pos.y-sy)
-	if player_pos.y > sy:
-		var dn:=clampf(depth/280.0,0.0,1.0)
-		var sd:=clampf(1.0-player_velocity.length()*0.0003,0.55,1.0)
-		if not _player_in_water:
-			_player_in_water=true; spawn_splash(Vector2(player_pos.x,sy),player_velocity.y)
-			emit_signal("player_entered_water",depth)
-		return {"in_water":true,"depth":depth,"surface_y":sy,"drag":Vector2(lerp(0.82,0.62,dn)*sd,lerp(0.78,0.55,dn)*sd),"buoyancy":lerp(0.0,380.0,dn)}
-	else:
-		if _player_in_water: _player_in_water=false; emit_signal("player_exited_water")
-		return {"in_water":false,"depth":0.0,"surface_y":sy,"drag":Vector2(1,1),"buoyancy":0.0}
-
-func _draw_underwater_wall_depth() -> void:
-	if not wall_valid: return
-	var base_l:=Vector2(wall_min.x,ground_y); var base_r:=Vector2(wall_max.x,ground_y)
-	if use_polygon_mode and ground_left_index>=0 and ground_right_index>=0:
-		base_l=control_points[ground_left_index]; base_r=control_points[ground_right_index]
-	var sub_top:=ground_y; var sub_bot:=(base_l.y+base_r.y)*0.5
-	if sub_bot>sub_top:
-		var wt:=Color(0.04,0.28,0.60); var sh:=sub_bot-sub_top
-		for li in 10:
-			var t0:=float(li)/10.0; var t1:=float(li+1)/10.0; var shim:=sin(_water_time*1.4+t0*8.0)*0.016
-			_draw_grad_quad(base_l.x,sub_top+t0*sh,base_r.x-base_l.x,sub_top+t1*sh,
-				Color(wt.r,wt.g+shim,wt.b,lerp(0.04,0.48,t0)),Color(wt.r,wt.g,wt.b,lerp(0.04,0.48,t1)))
-	var ev:=base_r-base_l; var el:=ev.length()
-	if el<1.0: return
-	var ed:=ev/el; var perp:=Vector2(-ed.y,ed.x)
-	if perp.y<0.0: perp=-perp
-	var segs:=32; var bot_pts:Array[Vector2]=[]
-	for si in segs+1:
-		var rs:=(_scenery_seed^0xB0B0)+si*19
-		bot_pts.append(base_l.lerp(base_r,float(si)/float(segs))+perp*(_env.get("has_water",false)*600.0*(0.75+_hf(rs)*0.50))+ed*(_hf(rs+1)-0.5)*18.0)
-	var rtop:=Color(0.22,0.28,0.30); var rdeep:=Color(0.04,0.06,0.08); var wc:=Color(0.03,0.18,0.45)
-	for pi in segs:
-		var f0:=float(pi)/float(segs); var f1:=float(pi+1)/float(segs)
-		var top0:=base_l.lerp(base_r,f0); var top1:=base_l.lerp(base_r,f1)
-		var bot0:=bot_pts[pi]; var bot1:=bot_pts[pi+1]
-		for si in 12:
-			var t0:=float(si)/12.0; var t1:=float(si+1)/12.0
-			var c0:=rtop.lerp(rdeep,t0); var c1:=rtop.lerp(rdeep,t1)
-			var tl2:=top0.lerp(bot0,t0); var tr2:=top1.lerp(bot1,t0)
-			var br2:=top1.lerp(bot1,t1); var bl2:=top0.lerp(bot0,t1)
-			draw_polygon(PackedVector2Array([tl2,tr2,br2]),PackedColorArray([c0,c0,c1]))
-			draw_polygon(PackedVector2Array([tl2,br2,bl2]),PackedColorArray([c0,c1,c1]))
-			draw_polygon(PackedVector2Array([tl2,tr2,br2]),PackedColorArray([Color(wc,lerp(0.08,0.55,t0)),Color(wc,lerp(0.08,0.55,t0)),Color(wc,lerp(0.08,0.55,t1))]))
-			draw_polygon(PackedVector2Array([tl2,br2,bl2]),PackedColorArray([Color(wc,lerp(0.08,0.55,t0)),Color(wc,lerp(0.08,0.55,t1)),Color(wc,lerp(0.08,0.55,t1))]))
 
 # ─────────────────────────────────────────────────────────────────────────────
 # WALL TEXTURE & GRANITE
@@ -2002,91 +1818,27 @@ func set_polygon_data(data: Dictionary) -> void:
 # DRAW PRIMITIVES
 # ─────────────────────────────────────────────────────────────────────────────
 
+# Thin wrappers over WallGeometry so existing call sites stay unchanged.
 func _draw_grad_quad(x: float, y0: float, w: float, y1: float, c_top: Color, c_bot: Color) -> void:
-	if w<0.5 or absf(y1-y0)<0.5: return
-	var tl:=Vector2(x,y0); var tr_:=Vector2(x+w,y0); var br:=Vector2(x+w,y1); var bl:=Vector2(x,y1)
-	draw_polygon(PackedVector2Array([tl,tr_,br]),PackedColorArray([c_top,c_top,c_bot]))
-	draw_polygon(PackedVector2Array([tl,br,bl]),PackedColorArray([c_top,c_bot,c_bot]))
+	WallGeometry.draw_grad_quad(self, x, y0, w, y1, c_top, c_bot)
 
 func _draw_grad_quad_h(x0: float, y0: float, x1: float, y1: float, c_left: Color, c_right: Color) -> void:
-	if absf(x1-x0)<0.5 or absf(y1-y0)<0.5: return
-	var tl:=Vector2(x0,y0); var tr_:=Vector2(x1,y0); var br:=Vector2(x1,y1); var bl:=Vector2(x0,y1)
-	draw_polygon(PackedVector2Array([tl,tr_,br]),PackedColorArray([c_left,c_right,c_right]))
-	draw_polygon(PackedVector2Array([tl,br,bl]),PackedColorArray([c_left,c_right,c_left]))
+	WallGeometry.draw_grad_quad_h(self, x0, y0, x1, y1, c_left, c_right)
 
 func _point_to_segment_distance(p: Vector2, a: Vector2, b: Vector2) -> float:
-	var ab := b - a
-	var ap := p - a
-	var t: float = clampf(ap.dot(ab) / max(ab.length_squared(), 1e-10), 0.0, 1.0)
-	return p.distance_to(a + ab * t)
+	return WallGeometry.point_to_segment_distance(p, a, b)
 
 func _polygon_valid(pts: PackedVector2Array) -> bool:
-	## Robust polygon validation — checks size, collinearity, duplicate points,
-	## and self-intersection so Godot's triangulator never receives bad data.
-	if pts.size() < 3: return false
-
-	# Remove consecutive duplicates (they confuse triangulation)
-	var cleaned := PackedVector2Array()
-	cleaned.append(pts[0])
-	for i in range(1, pts.size()):
-		if pts[i].distance_squared_to(pts[i-1]) > 0.01:
-			cleaned.append(pts[i])
-	if cleaned.size() < 3: return false
-
-	# Check all points are not collinear (need at least one non-zero cross)
-	var found_area := false
-	for i in cleaned.size():
-		if abs((cleaned[(i+1)%cleaned.size()]-cleaned[i]).cross(
-			   cleaned[(i+2)%cleaned.size()]-cleaned[i])) > 0.01:
-			found_area = true
-			break
-	if not found_area: return false
-
-	# Quick exclusion test: reject extreme aspect-ratio slivers (width/height > 50)
-	var min_x := INF; var max_x := -INF
-	var min_y := INF; var max_y := -INF
-	for p in cleaned:
-		if p.x < min_x: min_x = p.x
-		if p.x > max_x: max_x = p.x
-		if p.y < min_y: min_y = p.y
-		if p.y > max_y: max_y = p.y
-	var span_x := max_x - min_x; var span_y := max_y - min_y
-	if min(span_x, span_y) < 0.5: return false  # zero-width
-	if max(span_x, span_y) / max(min(span_x, span_y), 0.5) > 50.0: return false  # sliver
-
-	# Quick self-intersection test (O(n²) — skip for small polys that are
-	# practically guaranteed convex (e.g. 8-vertex cloud ovals))
-	if cleaned.size() >= 10:
-		for i in cleaned.size():
-			var a1 := cleaned[i]
-			var b1 := cleaned[(i + 1) % cleaned.size()]
-			for j in range(i + 2, cleaned.size()):
-				if j == 0 or (j + 1) % cleaned.size() == i: continue
-				var a2 := cleaned[j]
-				var b2 := cleaned[(j + 1) % cleaned.size()]
-				if _segments_intersect(a1, b1, a2, b2):
-					return false
-	return true
+	return WallGeometry.polygon_valid(pts)
 
 func _safe_draw_polygon(pts: PackedVector2Array, color: Color) -> void:
-	## Safely draws a colored polygon — validates first so Godot's
-	## triangulator never receives degenerate data.
-	if not _polygon_valid(pts): return
-	draw_colored_polygon(pts, color)
+	WallGeometry.safe_draw_polygon(self, pts, color)
 
 func _safe_draw_vertex_polygon(pts: PackedVector2Array, cols: PackedColorArray) -> void:
-	## Safely draws a vertex-colored polygon.
-	if not _polygon_valid(pts): return
-	draw_polygon(pts, cols)
+	WallGeometry.safe_draw_vertex_polygon(self, pts, cols)
 
 func _segments_intersect(a1: Vector2, b1: Vector2, a2: Vector2, b2: Vector2) -> bool:
-	## Returns true if two 2D line segments intersect (excluding shared endpoints).
-	var d1 := b1 - a1; var d2 := b2 - a2
-	var rxs := d1.cross(d2)
-	if abs(rxs) < 1e-8: return false  # parallel
-	var t := (a2 - a1).cross(d2) / rxs
-	var u := (a2 - a1).cross(d1) / rxs
-	return t >= 1e-6 and t <= 1.0 - 1e-6 and u >= 1e-6 and u <= 1.0 - 1e-6
+	return WallGeometry.segments_intersect(a1, b1, a2, b2)
 
 func _hf(v: int) -> float:
-	return float(hash(v)%10000)/10000.0
+	return WallGeometry.hash_float(v)

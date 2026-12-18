@@ -38,11 +38,7 @@ var _zoom_tutorial_done: bool = false
 #  ROPE RESTART HINT — "Press R to restart" while hanging on the rope
 # =============================================================================
 
-## Delay (seconds) of hanging on the rope before the restart hint appears.
-const RESTART_HINT_DELAY := 1.5
-
-var _hang_hint_timer: float = 0.0
-var _hang_hint_showing: bool = false
+var _restart_hint := RestartHintController.new()
 
 # =============================================================================
 #  ROUTE PREVIEW CAMERA
@@ -297,6 +293,7 @@ func _ready():
 		MenuBackgroundManager.hide()
 
 	_popup_manager = PopupManager.new(instructions, instructions_root, popup_sprite)
+	_restart_hint = RestartHintController.new(restart_hint, restart_hint_panel)
 	add_to_group("main_scene")
 
 	# Create the planning phase overlay (route overview, free camera, hold hover).
@@ -347,40 +344,15 @@ func _process(delta: float) -> void:
 ## show a small "Press R to restart" widget once they've hung for a moment.
 ## The hint disappears as soon as they grab a hold again or reset the climb.
 func _update_restart_hint(delta: float) -> void:
-	var hanging := false
-	if rope_system != null and is_instance_valid(rope_system):
-		var rs := rope_system as RopeSystem
-		hanging = rs != null and rs.catch_state != RopeSystem.CatchState.IDLE
-
-	if hanging:
-		_hang_hint_timer += delta
-		if _hang_hint_timer >= RESTART_HINT_DELAY and not _hang_hint_showing:
-			_show_restart_hint()
-	else:
-		_hang_hint_timer = 0.0
-		if _hang_hint_showing:
-			_hide_restart_hint()
+	_restart_hint.update(delta, rope_system, self)
 
 
 func _show_restart_hint() -> void:
-	if restart_hint == null:
-		return
-	_hang_hint_showing = true
-	restart_hint.visible = true
-	if restart_hint_panel:
-		restart_hint_panel.modulate = Color(1, 1, 1, 0)
-		var tween := create_tween()
-		tween.tween_property(restart_hint_panel, "modulate:a", 1.0, 0.25)
+	_restart_hint.show_hint(self)
 
 
 func _hide_restart_hint() -> void:
-	if restart_hint == null:
-		return
-	_hang_hint_showing = false
-	restart_hint.visible = false
-	_hang_hint_timer = 0.0
-	if restart_hint_panel:
-		restart_hint_panel.modulate = Color.WHITE
+	_restart_hint.hide_hint()
 
 # =============================================================================
 #  TRANSITION READY HOOK
