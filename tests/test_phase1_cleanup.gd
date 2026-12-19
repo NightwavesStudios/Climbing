@@ -178,12 +178,24 @@ func test_asset_manifest() -> void:
 	_check(AssetManifest.count_by_status("ready") == 20, "20 ready assets listed")
 	_check(AssetManifest.count_by_status("planned") == 14, "14 planned assets listed")
 	_check(AssetManifest.count_by_status("optional") == 3, "3 optional assets listed")
+	var agreed_paths := {
+		"overlay-soft-hold-1": "res://assets/images/holds/states/soft_hold_damage_1.png",
+		"overlay-soft-hold-2": "res://assets/images/holds/states/soft_hold_damage_2.png",
+		"overlay-soft-hold-3": "res://assets/images/holds/states/soft_hold_damage_3.png",
+		"overlay-moving-cue": "res://assets/images/holds/states/moving_cue.png",
+		"overlay-ice-frost": "res://assets/images/holds/states/ice_frost.png",
+		"free-solo-banner": "res://assets/images/free_solo/banner.png",
+		"free-solo-icon": "res://assets/images/free_solo/icon.png",
+	}
 	for entry in AssetManifest.load_entries():
 		if not entry is Dictionary:
 			_check(false, "manifest entry is an object")
 			continue
 		var path := String(entry.get("path", ""))
 		var status := String(entry.get("status", ""))
+		var id := String(entry.get("id", ""))
+		if agreed_paths.has(id):
+			_check(path == agreed_paths[id], "manifest path matches agreed list: " + id)
 		if status == "ready":
 			_check(AssetManifest.file_exists(path), "ready asset exists: " + path.get_file())
 		elif status == "planned":

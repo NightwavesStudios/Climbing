@@ -37,12 +37,12 @@
     { "id": "building-start", "env": "building", "path": "res://assets/images/holds/building/building-start.png", "status": "planned" },
     { "id": "building-top", "env": "building", "path": "res://assets/images/holds/building/building-top.png", "status": "planned" },
 
-    { "id": "overlay-soft-hold-1", "env": "overlay", "path": "res://assets/images/holds/overlays/soft_hold_damage_1.png", "status": "planned" },
-    { "id": "overlay-soft-hold-2", "env": "overlay", "path": "res://assets/images/holds/overlays/soft_hold_damage_2.png", "status": "planned" },
-    { "id": "overlay-soft-hold-3", "env": "overlay", "path": "res://assets/images/holds/overlays/soft_hold_damage_3.png", "status": "planned" },
-    { "id": "overlay-moving-cue", "env": "overlay", "path": "res://assets/images/holds/overlays/moving_cue.png", "status": "planned" },
-    { "id": "overlay-ice-frost", "env": "overlay", "path": "res://assets/images/holds/overlays/ice_frost.png", "status": "optional" },
-    { "id": "free-solo-banner", "env": "overlay", "path": "res://assets/images/identity/free_solo_banner.png", "status": "optional" },
-    { "id": "free-solo-icon", "env": "overlay", "path": "res://assets/images/identity/free_solo_icon.png", "status": "optional" }
+    { "id": "overlay-soft-hold-1", "env": "overlay", "path": "res://assets/images/holds/states/soft_hold_damage_1.png", "status": "planned" },
+    { "id": "overlay-soft-hold-2", "env": "overlay", "path": "res://assets/images/holds/states/soft_hold_damage_2.png", "status": "planned" },
+    { "id": "overlay-soft-hold-3", "env": "overlay", "path": "res://assets/images/holds/states/soft_hold_damage_3.png", "status": "planned" },
+    { "id": "overlay-moving-cue", "env": "overlay", "path": "res://assets/images/holds/states/moving_cue.png", "status": "planned" },
+    { "id": "overlay-ice-frost", "env": "overlay", "path": "res://assets/images/holds/states/ice_frost.png", "status": "optional" },
+    { "id": "free-solo-banner", "env": "overlay", "path": "res://assets/images/free_solo/banner.png", "status": "optional" },
+    { "id": "free-solo-icon", "env": "overlay", "path": "res://assets/images/free_solo/icon.png", "status": "optional" }
   ]
 }
