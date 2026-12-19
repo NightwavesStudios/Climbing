@@ -110,16 +110,46 @@ func _validate_asset_manifest() -> void:
 			_error("asset manifest: bad path '%s' on '%s'" % [asset_path, id])
 		if not ["ready", "planned", "optional"].has(status):
 			_error("asset manifest: bad status '%s' on '%s'" % [status, id])
-		elif status == "ready":
+			continue
+		var present := ResourceLoader.exists(asset_path) or FileAccess.file_exists(asset_path)
+		if status == "ready":
 			ready += 1
-			if not ResourceLoader.exists(asset_path) and not FileAccess.file_exists(asset_path):
+			if not present:
 				_error("asset manifest: ready asset missing: " + asset_path)
+			else:
+				_validate_asset_image(asset_path, id)
 		else:
 			if status == "planned":
 				planned += 1
-			if ResourceLoader.exists(asset_path) or FileAccess.file_exists(asset_path):
+			if present:
 				_warn("asset manifest: '%s' exists — mark it ready" % asset_path)
+				_validate_asset_image(asset_path, id)
 	print("\n── Art manifest — %d ready, %d planned" % [ready, planned])
+
+## Import check for art that is present: transparent RGBA PNG at the agreed
+## size (holds and state overlays 3000 x 3000, Free Solo banner 1600 x 400,
+## Free Solo icon 512 x 512).
+func _validate_asset_image(asset_path: String, id: String) -> void:
+	var image := Image.load_from_file(ProjectSettings.globalize_path(asset_path))
+	if image == null:
+		_error("asset manifest: cannot read image '%s' (%s)" % [id, asset_path])
+		return
+	var expected := _expected_asset_size(asset_path)
+	if expected != Vector2i.ZERO and Vector2i(image.get_width(), image.get_height()) != expected:
+		_error("asset manifest: '%s' is %dx%d, expected %dx%d" % [
+			id, image.get_width(), image.get_height(), expected.x, expected.y
+		])
+	if image.detect_alpha() == Image.ALPHA_NONE:
+		_error("asset manifest: '%s' has no alpha channel" % id)
+
+func _expected_asset_size(asset_path: String) -> Vector2i:
+	if asset_path.contains("/free_solo/banner"):
+		return Vector2i(1600, 400)
+	if asset_path.contains("/free_solo/icon"):
+		return Vector2i(512, 512)
+	if asset_path.contains("/holds/"):
+		return Vector2i(3000, 3000)
+	return Vector2i.ZERO
 
 func _validate_weekly_routes() -> int:
 	print("\n── Weekly routes — target %d" % WEEKLY_ROUTE_TARGET)

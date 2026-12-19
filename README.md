@@ -256,8 +256,15 @@ All four limb keys are rebindable in Settings.
 
 ## Status and known gaps
 
-The engineering roadmap is complete; content authoring is not.
+The Phase 1 code work is complete; final art, content and playtesting are not.
 
+- **Phase 1 cleanup is complete.** Cut systems and data are gone, weather and
+  route data share one source of truth, and the content validator checks
+  collections, weekly routes and ready art files (existence, size, alpha).
+- **Final art is still in progress.** The asset manifest lists 20 ready files
+  and 14 planned hold/state files, plus 3 optional Free Solo files. Add art to
+  the agreed paths in `data/asset_manifest.json`, mark it ready, and run the
+  validator.
 - **Gym is the only shipped collection.** `collections.json` lists one
   collection — Gym, 12 routes — and `data/levels/` holds those plus two weekly
   challenge routes (`weekly_02` is the Granite sample route). Routes are
