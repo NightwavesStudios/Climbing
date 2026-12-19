@@ -11,6 +11,8 @@ extends SceneTree
 
 const COLLECTIONS_PATH := "res://data/collections.json"
 const LEVELS_ROOT := "res://data/levels/"
+const WEEKLY_LEVELS_DIR := "res://data/levels/weekly/"
+const WEEKLY_ROUTE_TARGET := 2
 
 ## Environment strings are the lowercase display names from EnvironmentConfig.
 ## Only the five playable environments are valid. Menu Sunset is menu-only.
@@ -60,9 +62,11 @@ func _initialize() -> void:
 		total_found += found
 
 	_validate_asset_manifest()
+	var weekly_found := _validate_weekly_routes()
 
 	print("───────────────")
 	print("Levels on disk: %d / %d planned" % [total_found, total_target])
+	print("Weekly routes : %d / %d" % [weekly_found, WEEKLY_ROUTE_TARGET])
 	print("Levels parsed : %d" % _levels_seen)
 	print("Warnings: %d   Errors: %d" % [_warnings, _errors])
 	print("RESULT: %s" % ("PASS" if _errors == 0 else "FAIL"))
@@ -117,6 +121,37 @@ func _validate_asset_manifest() -> void:
 				_warn("asset manifest: '%s' exists — mark it ready" % asset_path)
 	print("\n── Art manifest — %d ready, %d planned" % [ready, planned])
 
+func _validate_weekly_routes() -> int:
+	print("\n── Weekly routes — target %d" % WEEKLY_ROUTE_TARGET)
+	var files := _list_level_files(WEEKLY_LEVELS_DIR)
+	if files.is_empty():
+		_error("weekly: no route files found in " + WEEKLY_LEVELS_DIR)
+		return 0
+	if files.size() != WEEKLY_ROUTE_TARGET:
+		_error("weekly: expected %d routes, found %d" % [WEEKLY_ROUTE_TARGET, files.size()])
+	_used_modifiers.clear()
+	_used_weather.clear()
+	_used_top_edge = false
+	_declared_mechanics.clear()  # weekly routes are not tied to one collection
+	for path in files:
+		_validate_level(path, "", {})
+	return files.size()
+
+func _list_level_files(dir_path: String) -> Array[String]:
+	var files: Array[String] = []
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return files
+	dir.list_dir_begin()
+	var entry := dir.get_next()
+	while entry != "":
+		if not dir.current_is_dir() and entry.ends_with(".json"):
+			files.append(dir_path + entry)
+		entry = dir.get_next()
+	dir.list_dir_end()
+	files.sort()
+	return files
+
 func _load_collections() -> Array:
 	if not FileAccess.file_exists(COLLECTIONS_PATH):
 		return []
@@ -150,20 +185,10 @@ func _validate_collection(def: Dictionary) -> int:
 	if not KNOWN_ENVIRONMENTS.has(expected_env):
 		_error("%s: unknown environment '%s'" % [id, expected_env])
 
-	var dir := DirAccess.open(dir_path)
-	if dir == null:
+	if DirAccess.open(dir_path) == null:
 		_warn("%s: no levels folder yet (%s)" % [id, dir_path])
 		return 0
-
-	var files: Array[String] = []
-	dir.list_dir_begin()
-	var entry := dir.get_next()
-	while entry != "":
-		if not dir.current_is_dir() and entry.ends_with(".json"):
-			files.append(dir_path + entry)
-		entry = dir.get_next()
-	dir.list_dir_end()
-	files.sort()
+	var files := _list_level_files(dir_path)
 
 	if files.size() < target:
 		_warn("%s: %d/%d levels authored" % [id, files.size(), target])
@@ -229,7 +254,7 @@ func _validate_level(path: String, expected_env: String, grade_range: Dictionary
 	var env := String(data.get("environment", ""))
 	if not KNOWN_ENVIRONMENTS.has(env):
 		_error("%s: unknown environment '%s'" % [label, env])
-	elif env != expected_env:
+	elif not expected_env.is_empty() and env != expected_env:
 		_warn("%s: environment '%s' differs from collection '%s'" % [label, env, expected_env])
 
 	var discipline := String(data.get("discipline", "bouldering"))
@@ -237,7 +262,7 @@ func _validate_level(path: String, expected_env: String, grade_range: Dictionary
 		_warn("%s: unknown discipline '%s'" % [label, discipline])
 
 	var weather := int(data.get("weather", 0))
-	if weather != 0:
+	if weather != 0 and not expected_env.is_empty():
 		var weather_name := String(WEATHER_NAMES.get(weather, ""))
 		if not weather_name.is_empty() and not _declared_mechanics.has(weather_name):
 			_warn("%s: weather '%s' is not declared by the collection" % [label, weather_name])

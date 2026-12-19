@@ -46,7 +46,7 @@ godot --headless --path . --script res://tools/lint_scripts.gd
 # content loadability)
 godot --headless --path . res://tests/test_runner.tscn
 
-# Content validation (collections, levels, grades, hold/modifier types)
+# Content validation (collections, levels, weekly routes, grades, hold/modifier types)
 godot --headless --path . --script res://tools/validate_content.gd
 ```
 

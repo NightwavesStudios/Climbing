@@ -92,7 +92,33 @@ func test_environments_and_routes() -> void:
 	var weekly_files := _json_files("res://data/levels/weekly/")
 	_check(tutorial_files.size() == 12, "Gym ships 12 routes (got %d)" % tutorial_files.size())
 	_check(weekly_files.size() == 2, "2 weekly routes ship (got %d)" % weekly_files.size())
+	var level_dirs: Array[String] = []
+	var levels_root := DirAccess.open("res://data/levels/")
+	if levels_root != null:
+		levels_root.list_dir_begin()
+		var entry := levels_root.get_next()
+		while entry != "":
+			if levels_root.current_is_dir() and not entry.begins_with("."):
+				level_dirs.append(entry)
+			entry = levels_root.get_next()
+		levels_root.list_dir_end()
+		level_dirs.sort()
+	_check(level_dirs == ["tutorial", "weekly"],
+		"only the Gym and weekly route folders remain (got %s)" % str(level_dirs))
+	var weekly_granite_sample := false
+	for path in weekly_files:
+		var data = _read_json(path)
+		if data is Dictionary and String(data.get("environment", "")) == "granite":
+			weekly_granite_sample = true
+	_check(weekly_granite_sample, "weekly routes include the Granite sample route")
 	_finish("PHASE1_ROUTES_TESTLOG")
+
+func _read_json(path: String):
+	if not FileAccess.file_exists(path):
+		return null
+	var raw := FileAccess.get_file_as_string(path)
+	var parsed: Variant = JSON.parse_string(raw)
+	return parsed
 
 func _json_files(dir_path: String) -> Array[String]:
 	var files: Array[String] = []
