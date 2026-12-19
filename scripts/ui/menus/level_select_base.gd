@@ -12,7 +12,8 @@ var _current_index: int = 0
 var _tween: Tween = null
 var _transitioning: bool = false
 
-const WEATHER_NAMES = { 0: "", 1: "Rain", 2: "Night", 3: "Snow", 4: "Lightning", 5: "Fog", 6: "Hail", 7: "Sandstorm", 8: "Wind" }
+const WeatherSchema = preload("res://scripts/environment/weather_schema.gd")
+const WEATHER_NAMES := WeatherSchema.DISPLAY_NAMES
 
 const HOLD_SCENE_MAP = {
 	"JUG":    "res://scenes/holds/jug.tscn",

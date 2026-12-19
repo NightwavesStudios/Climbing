@@ -83,6 +83,9 @@ remains the leaf class used by scenes and autoloads. Base layers keep short
 forward declarations for methods defined in their child layers. Shared editor
 widgets live in `editor_widgets.gd`; shared settings keys, option lists, keybind
 parsing and input labels live in `SettingsSchema` (`systems/settings_schema.gd`).
+The weather indices and names live in one place: `WeatherSchema`
+(`environment/weather_schema.gd`), used by weather code, editor, level select
+and content validator.
 
 ### UI style
 
@@ -212,11 +215,12 @@ sprite nodes. Indices in level JSON:
 
 | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|
-| None | Rain | Snow | Lightning | Fog | Hail | Sandstorm |
+| None | Rain | Fog | Sandstorm | Snow | Hail | Lightning |
 
 Weather is **one per level** (a single index), so a route cannot combine rain
-and hail simultaneously. Wind stays in the weather code at index 7 but is
-reserved for Phase 2.
+and hail simultaneously. The canonical list lives in
+`scripts/environment/weather_schema.gd`. Wind stays in the weather code at
+index 7 but is reserved for Phase 2.
 
 ## Environments
 
@@ -256,8 +260,9 @@ The engineering roadmap is complete; content authoring is not.
 
 - **Gym is the only shipped collection.** `collections.json` lists one
   collection — Gym, 12 routes — and `data/levels/` holds those plus two weekly
-  challenge routes. Routes are authored in the internal editor; the public
-  editor menu entry is removed for release.
+  challenge routes (`weekly_02` is the Granite sample route). Routes are
+  authored in the internal editor; the public editor menu entry is removed for
+  release.
 - **The other four playable environments carry no content yet.** Sandstone,
   Ice and Building are configured and waiting for their art and routes.
 - **`export/` and `extension_api.json` are generated** and are now gitignored.

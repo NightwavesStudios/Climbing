@@ -447,7 +447,6 @@
 		}
 	],
 	"name": "Final Ascent",
-	"speed_time_limit": 60.0,
 	"time_of_day": 1,
 	"wall_polygon": {
 		"enabled": true,

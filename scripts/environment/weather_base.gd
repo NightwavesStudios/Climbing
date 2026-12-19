@@ -2,14 +2,14 @@
 extends Node2D
 
 enum WeatherType {
-	NONE,
-	RAIN,
-	SNOW,
-	LIGHTNING,
-	FOG,
-	HAIL,
-	SANDSTORM,
-	WIND,
+	NONE = 0,
+	RAIN = 1,
+	FOG = 2,
+	SANDSTORM = 3,
+	SNOW = 4,
+	HAIL = 5,
+	LIGHTNING = 6,
+	WIND = 7,
 }
 
 ## Emitted every physics frame with the current world-space wind vector.

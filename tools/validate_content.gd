@@ -25,13 +25,14 @@ const KNOWN_MODIFIERS := ["falling", "undercling", "soft_hold", "moving"]
 
 const KNOWN_DISCIPLINES := ["bouldering", "roped"]
 
-# Indices follow WeatherModifier.WeatherType. Wind (7) stays in code but is
-# opened to routes in Phase 2, so the validator allows 0..6 for now.
-const WEATHER_NAMES := {
-	0: "", 1: "rain", 2: "snow", 3: "lightning", 4: "fog",
-	5: "hail", 6: "sandstorm", 7: "wind",
-}
-const MAX_WEATHER_INDEX := 6
+# Top-level fields left over from cut systems. Routes must not carry them.
+const CUT_ROUTE_FIELDS := ["speed_time_limit"]
+
+const WeatherSchema = preload("res://scripts/environment/weather_schema.gd")
+# Wind (7) stays in code but is opened to routes in Phase 2, so the validator
+# allows 0..6 for now.
+const WEATHER_NAMES := WeatherSchema.COVERAGE_NAMES
+const MAX_WEATHER_INDEX := WeatherSchema.MAX_ACTIVE_INDEX
 
 var _errors: int = 0
 var _warnings: int = 0
@@ -217,6 +218,10 @@ func _validate_level(path: String, expected_env: String, grade_range: Dictionary
 	var data: Dictionary = json.data
 	_levels_seen += 1
 	var label := path.get_file()
+
+	for cut_field in CUT_ROUTE_FIELDS:
+		if data.has(cut_field):
+			_error("%s: cut route field '%s' is not allowed" % [label, cut_field])
 
 	if String(data.get("name", "")).strip_edges().is_empty():
 		_error("%s: missing 'name'" % label)

@@ -327,7 +327,6 @@
 		}
 	],
 	"name": "First Roped",
-	"speed_time_limit": 60.0,
 	"wall_polygon": {
 		"enabled": true,
 		"ground_left_index": 5,

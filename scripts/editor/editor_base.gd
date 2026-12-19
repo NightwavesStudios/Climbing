@@ -128,8 +128,9 @@ var _place_move_idx: int = -1         # index of the modifier in _hold_modifiers
 var _place_move_key: String = ""      # "start" or "end" while waiting for a world click
 
 # ── Constants ──────────────────────────────────────────────────────────────
+const WeatherSchema = preload("res://scripts/environment/weather_schema.gd")
 # Indices follow WeatherModifier.WeatherType. Wind (7) is enabled in Phase 2.
-const WEATHER_NAMES := ["None", "Rain", "Snow", "Lightning", "Fog", "Hail", "Sandstorm"]
+const WEATHER_NAMES := WeatherSchema.EDITOR_NAMES
 const V_GRADES: Array[String] = ["VB","V0","V1","V2","V3","V4","V5","V6","V7","V8","V9","V10","V11","V12"]
 const YDS_GRADES: Array[String] = ["5.5","5.6","5.7","5.8","5.9","5.10a","5.10b","5.10c","5.10d",
 					"5.11a","5.11b","5.11c","5.11d","5.12a","5.12b","5.12c","5.12d","5.13a","5.13b"]

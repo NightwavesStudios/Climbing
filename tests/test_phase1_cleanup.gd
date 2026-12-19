@@ -108,6 +108,45 @@ func _json_files(dir_path: String) -> Array[String]:
 	dir.list_dir_end()
 	return files
 
+func test_weather_and_route_cleanup() -> void:
+	var schema = load("res://scripts/environment/weather_schema.gd")
+	_check(schema != null, "weather schema loads")
+	if schema == null:
+		_finish("PHASE1_CLEANUP_TESTLOG")
+		return
+
+	var expected_order := ["None", "Rain", "Fog", "Sandstorm", "Snow", "Hail", "Lightning"]
+	var editor_script: GDScript = load("res://scripts/editor/editor_base.gd")
+	var editor_constants: Dictionary = editor_script.get_script_constant_map() if editor_script else {}
+	_check(editor_constants.get("WEATHER_NAMES", []) == expected_order,
+		"editor weather picker matches the shared weather list")
+	_check(schema.DISPLAY_NAMES.get(2, "") == "Fog", "weather index 2 is Fog (no Night)")
+	_check(schema.DISPLAY_NAMES.get(3, "") == "Sandstorm", "weather index 3 is Sandstorm")
+	_check(schema.DISPLAY_NAMES.get(4, "") == "Snow", "weather index 4 is Snow")
+	_check(schema.DISPLAY_NAMES.get(5, "") == "Hail", "weather index 5 is Hail")
+	_check(schema.DISPLAY_NAMES.get(6, "") == "Lightning", "weather index 6 is Lightning")
+	_check(not schema.DISPLAY_NAMES.values().has("Night"), "weather list has no Night")
+	_check(schema.EDITOR_NAMES.size() == 7 and not schema.EDITOR_NAMES.has("Wind"),
+		"editor picker exposes none plus the 6 active weather types")
+
+	var level_select_base: GDScript = load("res://scripts/ui/menus/level_select_base.gd")
+	var select_constants: Dictionary = level_select_base.get_script_constant_map() if level_select_base else {}
+	_check(select_constants.get("WEATHER_NAMES", {}) == schema.DISPLAY_NAMES,
+		"level select weather tags match the shared weather list")
+
+	var route_files: Array[String] = []
+	route_files.append_array(_json_files("res://data/levels/tutorial/"))
+	route_files.append_array(_json_files("res://data/levels/weekly/"))
+	var speed_routes: Array[String] = []
+	for path in route_files:
+		var raw := FileAccess.get_file_as_string(path)
+		if raw.contains("speed_time_limit"):
+			speed_routes.append(path.get_file())
+	_check(speed_routes.is_empty(), "no route carries cut speed data%s" % (
+		"" if speed_routes.is_empty() else " (" + ", ".join(speed_routes) + ")"
+	))
+	_finish("PHASE1_CLEANUP_TESTLOG")
+
 func test_asset_manifest() -> void:
 	_check(AssetManifest.load_entries().size() > 0, "asset manifest loads")
 	_check(AssetManifest.count_by_status("ready") == 20, "20 ready assets listed")
