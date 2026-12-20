@@ -1,11 +1,5 @@
 extends "res://scripts/levels/main_scene_disciplines.gd"
 
-func get_current_level_path() -> String:
-	return _current_level_path
-
-func set_current_level_path(path: String) -> void:
-	_current_level_path = path
-
 # =============================================================================
 #  LEVEL EVENTS
 # =============================================================================
@@ -155,11 +149,6 @@ func _on_rope_caught() -> void:
 		if is_instance_valid(hold) and hold.has_method("notify_caught_reset"):
 			hold.notify_caught_reset()
 
-func reset_level():
-	cleanup_discipline_systems()
-	if _current_level_path != "":
-		await _load_initial_level(_current_level_path)
-
 # =============================================================================
 #  OVERLAY SIGNAL HANDLERS
 # =============================================================================
@@ -282,23 +271,6 @@ func cleanup_discipline_systems():
 		_zoom_tutorial_guide = null
 
 	current_discipline = 0
-
-# =============================================================================
-#  MESSAGES
-# =============================================================================
-
-func show_message(text: String, color: Color = Color.WHITE):
-	var label = Label.new()
-	label.text = text
-	label.position = Vector2(get_viewport().size.x / 2 - 100, 200)
-	label.add_theme_font_size_override("font_size", 40)
-	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_outline_color", Color.BLACK)
-	label.add_theme_constant_override("outline_size", 5)
-	add_child(label)
-	await get_tree().create_timer(1.5).timeout
-	if is_instance_valid(label):
-		label.queue_free()
 
 # =============================================================================
 #  TRANSITION CALLBACKS

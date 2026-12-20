@@ -5,8 +5,6 @@ extends RefCounted
 ## check art without an autoload.
 
 const MANIFEST_PATH := "res://data/asset_manifest.json"
-const VALID_STATUSES := ["ready", "planned", "optional"]
-const VALID_ENVIRONMENTS := ["gym", "granite", "sandstone", "ice", "building", "overlay"]
 
 static func load_entries() -> Array:
 	if not FileAccess.file_exists(MANIFEST_PATH):

@@ -42,7 +42,6 @@ const CLOUD_COUNT  = 10
 const CLOUD_LAYERS = 3
 
 const REDRAW_INTERVAL = 1.0 / 12.0   # 12 fps — background doesn't need 60 fps
-const REDRAW_INTERVAL_FAST = 1.0 / 30.0  # 30 fps when weather is active (smoother sync with weather_modifier)
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STATE
@@ -78,7 +77,6 @@ var is_in_editor:        bool   = false
 
 # Ground
 var ground_enabled: bool  = true
-var ground_color:   Color = Color(0.298, 0.298, 0.298, 1.0)
 
 # Environment theme (populated by _apply_environment_theme)
 var _env:          Dictionary = {}
@@ -110,7 +108,6 @@ var point_color        = Color(0.7, 0.7, 0.7, 0.6)
 var point_hover_color  = Color(1, 0.7, 0, 1.0)
 var point_drag_color   = Color(1, 1, 0, 1.0)
 var ground_point_color = Color(0.3, 0.8, 0.3, 0.8)
-var top_edge_color     = Color(0.9, 0.4, 0.2)
 
 # ─────────────────────────────────────────────────────────────────────────────
 # LIFECYCLE

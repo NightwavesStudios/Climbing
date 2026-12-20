@@ -109,7 +109,3 @@ func _on_main_menu_pressed() -> void:
 	if main and main.has_method("cleanup_discipline_systems"):
 		main.cleanup_discipline_systems()
 	Transition.to("res://scenes/menus/main_menu.tscn")
-
-func _on_skip_pressed() -> void:
-	# Skip Level disabled
-	pass

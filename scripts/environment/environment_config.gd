@@ -88,15 +88,6 @@ func get_current_environment_name() -> String:
 func get_environment_data(env_type: EnvironmentType = current_environment) -> Dictionary:
 	return ENVIRONMENTS.get(env_type, {})
 
-func get_wall_color() -> Color:
-	return ENVIRONMENTS[current_environment].get("wall_color", Color(0.82, 0.75, 0.62))
-
-func get_background_color() -> Color:
-	return ENVIRONMENTS[current_environment].get("background_color", Color(0.53, 0.81, 0.92))
-
-func has_screw_holes() -> bool:
-	return ENVIRONMENTS[current_environment].get("show_bolt_holes", false)
-
 func get_sprite_suffix() -> String:
 	return ENVIRONMENTS[current_environment].get("sprite_suffix", "Gym")
 

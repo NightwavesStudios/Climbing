@@ -1,19 +1,5 @@
 extends "res://scripts/systems/game_state_progress.gd"
 
-func get_next_unlocked_level_in_collection(collection_id: String) -> String:
-	"""Get the first uncompleted (but unlocked) level in a collection"""
-	var data = get_collection_data(collection_id)
-	if data.is_empty():
-		return ""
-
-	for i in range(data.levels.size()):
-		var level = data.levels[i]
-		if not is_level_completed(level) and is_level_unlocked(collection_id, i):
-			return level
-
-	return ""  # All levels complete
-
-
 # =============================================================================
 # PROGRESSION & STATS
 # =============================================================================
@@ -61,13 +47,6 @@ func get_total_levels_in_game() -> int:
 	for collection_id in COLLECTIONS:
 		total += COLLECTIONS[collection_id].levels.size()
 	return total
-
-func get_overall_completion_percentage() -> float:
-	var total = get_total_levels_in_game()
-	if total == 0:
-		return 0.0
-	return (float(completed_levels.size()) / float(total)) * 100.0
-
 
 # =============================================================================
 # STATS

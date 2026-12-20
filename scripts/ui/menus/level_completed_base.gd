@@ -7,8 +7,6 @@ extends CanvasLayer
 signal next_level_requested(next_level_path: String)
 signal menu_requested
 signal restart_requested
-## Emitted when the player completes the last demo level (gym tutorial).
-signal level_completed_closed
 
 const DISCORD_URL  := "https://discord.gg/5JyxqfsAbq"
 
@@ -30,9 +28,6 @@ const DISCORD_URL  := "https://discord.gg/5JyxqfsAbq"
 
 # ── Simple Next button (used for normal levels) ─────────────────────────────
 @onready var next_button: Button       = $NextButton
-
-## Last collection accessible in the demo — levels beyond this are gated.
-
 
 var _completed_level_path: String = ""
 var _active_tweens: Array[Tween] = []

@@ -224,10 +224,8 @@ func is_top_out()    -> bool: return hold_type == HoldType.TOP_OUT
 func is_jug()        -> bool: return hold_type == HoldType.JUG
 func is_crimp()      -> bool: return hold_type == HoldType.CRIMP
 func is_sloper()     -> bool: return hold_type == HoldType.SLOPER
-func is_undercling() -> bool: return hold_type == HoldType.UNDERCLING
 func is_foothold()   -> bool: return hold_type == HoldType.FOOTHOLD
 func is_pocket()     -> bool: return hold_type == HoldType.POCKET
-func is_window()     -> bool: return hold_type == HoldType.WINDOW
 
 func try_claim(limb: Node2D, is_foot: bool, grab_position: Vector2) -> bool:
 	if not is_grabbable:

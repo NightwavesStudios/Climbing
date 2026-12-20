@@ -7,7 +7,6 @@ extends Node
 
 # ── Achievement API Names ─────────────────────────────────────────────────
 const FIRST_CLIMB    := "FIRST_CLIMB"
-const DEMO_COMPLETE  := "DEMO_COMPLETE"
 const WEEKLY_LEVEL   := "WEEKLY_LEVEL"
 # const ON_REAL_ROCK   := "ON_REAL_ROCK"  # reserved for full game
 const LOOSE_ROCK     := "LOOSE_ROCK"
@@ -63,10 +62,6 @@ func _update_progress_stat(ach: String, current: int, target: int) -> void:
 ## Called when the player tops out any level for the first time.
 func check_first_climb() -> void:
 	setAchievement(FIRST_CLIMB)
-
-## Called when the last demo level (gym tutorial) is completed.
-func check_demo_complete() -> void:
-	setAchievement(DEMO_COMPLETE)
 
 ## Called when the weekly level is completed.
 func check_weekly_level() -> void:

@@ -497,12 +497,6 @@ func _calculate_foot_support_ratio() -> float:
 	return (0.5 if lf.hold else 0.0) + (0.5 if rf.hold else 0.0)
 
 
-func get_highest_hand_y() -> float:
-	var ys: Array[float] = []
-	for s in _hands:
-		if s.hold: ys.append(s.hold.get_limb_anchor(s.node).y)
-	return ys.min() if not ys.is_empty() else global_position.y
-
 # =============================================================================
 #  FALL DETECTION & COMPLETION
 # =============================================================================

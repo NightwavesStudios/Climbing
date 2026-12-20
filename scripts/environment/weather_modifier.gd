@@ -35,31 +35,6 @@ static func _build_sky_dict(sky_top: Color, sky_horizon: Color, cloud_color: Col
 		"fog_color": fog_color,
 	}
 
-func get_hold_friction_modifier() -> float:
-	match weather:
-		WeatherType.RAIN:      return lerp(1.0, 0.60, _blend)
-		WeatherType.SNOW:      return lerp(1.0, 0.50, _blend)
-		WeatherType.LIGHTNING: return lerp(1.0, 0.58, _blend)
-		WeatherType.FOG:       return lerp(1.0, 0.82, _blend)
-		WeatherType.HAIL:      return lerp(1.0, 0.45, _blend)
-		WeatherType.SANDSTORM: return lerp(1.0, 0.72, _blend)
-		WeatherType.WIND:      return lerp(1.0, 0.72, _blend)
-		_:                     return 1.0
-
-func get_stamina_drain_modifier() -> float:
-	match weather:
-		WeatherType.RAIN:      return lerp(1.0, 1.28, _blend)
-		WeatherType.SNOW:      return lerp(1.0, 1.35, _blend)
-		WeatherType.LIGHTNING: return lerp(1.0, 1.40, _blend)
-		WeatherType.FOG:       return lerp(1.0, 1.15, _blend)
-		WeatherType.HAIL:      return lerp(1.0, 1.45, _blend)
-		WeatherType.SANDSTORM: return lerp(1.0, 1.32, _blend)
-		WeatherType.WIND:      return lerp(1.0, 1.32, _blend)
-		_:                     return 1.0
-
-func get_gravity_modifier() -> float:
-	return 1.0
-
 func get_wind_force() -> Vector2:
 	# Values are in pixels/sec² effectively — tuned so a CharacterBody2D
 	# with typical move_and_slide feels a noticeable but not overwhelming push.

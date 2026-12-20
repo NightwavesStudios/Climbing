@@ -25,16 +25,12 @@ const SEGMENT_DRAG   = 0.94
 # -- Belayer anatomy (mirrors character.gd scale exactly) --------------------
 #    character uses ARM_UPPER=50, ARM_LOWER=50, LEG_UPPER=45, LEG_LOWER=45
 #    belayer is a bystander so slightly smaller feels right
-const BODY_HEIGHT    = 44.0
 const HEAD_RADIUS    = 14.0
-const SHOULDER_OFF   = 12.0
-const HIP_OFF        = 8.0
 const HIP_DOWN       = 20.0
 const ARM_UPPER      = 38.0
 const ARM_LOWER      = 36.0
 const LEG_UPPER      = 32.0
 const LEG_LOWER      = 30.0
-const HEAD_OFFSET_Y  = -20.0
 
 # -- Outline (matches character.gd export values) ----------------------------
 const OUTLINE_WIDTH  = 5.5
@@ -59,7 +55,6 @@ const WEIGHT_SHIFT_SPEED   = 3.0
 const HEAD_TRACK_SPEED     = 5.0
 const ROPE_TENSION_SPEED   = 6.0
 const ALERT_SPEED          = 4.5
-const BRACE_FOOT_SPREAD    = 16.0
 const HIGH_CLIMBER_LEAN    = 0.30
 
 # -- Slack burst (belayer takes in rope rhythmically) ------------------------
@@ -80,7 +75,6 @@ var catch_state   : CatchState = CatchState.IDLE
 var fall_origin_y : float = 0.0
 var fall_vel      : float = 0.0
 var held_y        : float = 0.0
-var _is_lowering  : bool  = false
 
 # -- Reactive animation scalars -----------------------------------------------
 var _rope_tension       : float = 0.0
@@ -112,7 +106,6 @@ var facing        : float = 1.0
 var facing_target : float = 1.0
 
 # -- Computed world-space joint positions (set by _update_pose each frame) ----
-var _b_root            : Vector2
 var _b_neck            : Vector2
 var _b_hips            : Vector2
 var _b_near_sh         : Vector2

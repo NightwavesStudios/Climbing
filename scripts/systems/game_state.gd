@@ -29,7 +29,7 @@ func load_game() -> void:
 		print("GameState: No save file found — starting fresh")
 		return
 
-	var file = FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
 	if not file:
 		push_error("GameState: Could not open save file for reading")
 		return
@@ -54,10 +54,8 @@ func load_game() -> void:
 func reset_progress() -> void:
 	completed_levels.clear()
 	completed_collections.clear()
-	climb_metadata.clear()
 	current_level = ""
 	current_collection = ""
-	last_completed_level = ""
 	total_falls = 0
 	total_falling_holds = 0
 	weekly_best_times.clear()
@@ -68,7 +66,6 @@ func get_save_data() -> Dictionary:
 	return {
 		"completed_levels": completed_levels,
 		"completed_collections": completed_collections,
-		"climb_metadata": climb_metadata,
 		"current_level": current_level,
 		"current_collection": current_collection,
 		"total_falls": total_falls,
@@ -77,9 +74,19 @@ func get_save_data() -> Dictionary:
 	}
 
 func load_save_data(data: Dictionary) -> void:
-	completed_levels = data.get("completed_levels", {})
+	completed_levels = {}
+	var saved_levels = data.get("completed_levels", {})
+	if saved_levels is Dictionary:
+		for level_path in saved_levels:
+			var value = saved_levels[level_path]
+			if not (value is int or value is float):
+				continue
+			var completion_time := float(value)
+			# Old demo builds stored -1.0 for a skipped level. Drop those
+			# entries so legacy skip data cannot mark a route complete.
+			if completion_time >= 0.0:
+				completed_levels[String(level_path)] = completion_time
 	completed_collections.assign(data.get("completed_collections", []))
-	climb_metadata = data.get("climb_metadata", {})
 	current_level = data.get("current_level", "")
 	current_collection = data.get("current_collection", "")
 	total_falls = data.get("total_falls", 0)

@@ -233,18 +233,6 @@ func get_config_value(type_name: String, property: String, fallback = null):
 # =============================================================================
 # WALL TYPE FILTERING
 # =============================================================================
-func get_holds_for_wall_type(wall_type: String) -> Array:
-	"""Return all hold type keys valid for the given wall type.
-	Holds with empty wall_types are allowed everywhere."""
-	var valid = []
-	var wt = wall_type.to_lower()
-	for hold_type in hold_scenes.keys():
-		var config = get_hold_config(hold_type)
-		var allowed: Array = config.get("wall_types", [])
-		if allowed.is_empty() or wt in allowed:
-			valid.append(hold_type)
-	return valid
-
 func is_hold_valid_for_wall(hold_type: String, wall_type: String) -> bool:
 	"""Returns true if the hold type is allowed on the given wall type."""
 	var config = get_hold_config(hold_type)
@@ -258,17 +246,11 @@ func get_hold_scene(type_name: String) -> PackedScene:
 	var key = type_name.to_upper()
 	return hold_scenes.get(key, null)
 
-func get_all_hold_types() -> Array:
-	return hold_scenes.keys()
-
 func get_hold_display_name(type_name: String) -> String:
 	var key = type_name.to_upper()
 	if key in hold_metadata:
 		return hold_metadata[key].display_name
 	return _format_display_name(type_name)
-
-func has_hold_type(type_name: String) -> bool:
-	return type_name.to_upper() in hold_scenes
 
 func get_hold_count() -> int:
 	return hold_scenes.size()

@@ -74,9 +74,6 @@ func clear_crashpads():
 		for child in crashpads_container.get_children():
 			child.queue_free()
 
-func get_crashpad_count() -> int:
-	return crashpads_container.get_child_count() if crashpads_container else 0
-
 # =============================================================================
 # DISCIPLINE GETTERS
 # =============================================================================
@@ -86,12 +83,6 @@ func get_discipline() -> String:
 
 func get_belayer_position() -> Vector2:
 	return rope_belayer_position
-
-func is_bouldering() -> bool:
-	return current_level_discipline == "bouldering"
-
-func is_roped() -> bool:
-	return current_level_discipline == "roped"
 
 func unload_level() -> void:
 	# Free holds and crashpads

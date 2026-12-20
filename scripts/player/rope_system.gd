@@ -172,10 +172,6 @@ func _init_rope() -> void:
 #  EXTERNAL API
 # =============================================================================
 
-func get_belayer_guide_hand_world() -> Vector2:
-	return _b_guide_hand
-
-
 func apply_rope_force_to_player(vel: Vector2) -> Vector2:
 	return vel
 

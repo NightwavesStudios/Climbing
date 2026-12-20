@@ -1,8 +1,7 @@
 extends "res://scripts/player/character_grabs.gd"
 
 func _draw() -> void:
-	if aesthetic:
-		_draw_stick_figure()
+	_draw_stick_figure()
 
 # =============================================================================
 #  SHADOW CHILD NODE
@@ -164,5 +163,3 @@ func set_rope_system(rope: Node2D) -> void:
 		rope_system = null
 	else:
 		rope_system = rope
-
-func get_climbing_discipline() -> int:        return current_discipline

@@ -303,7 +303,6 @@ func _on_reset_data_dialog_confirmed() -> void:
 
 	var prefs := ConfigFile.new()
 	prefs.set_value("instructions", "shown",                    false)
-	prefs.set_value("popups",       "demo_notice_seen",          false)
 	prefs.set_value("popups",       "controls_popup",            false)
 	prefs.set_value("popups",       "stamina_popup",             false)
 	prefs.set_value("popups",       "zoom_popup",                false)

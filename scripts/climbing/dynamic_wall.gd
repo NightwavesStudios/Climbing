@@ -287,15 +287,6 @@ func _build_granite_cache(tw: int, th: int) -> void:
 	_granite_cache = ImageTexture.create_from_image(img)
 	_granite_cache_dirty = false
 
-func _point_in_polygon(point: Vector2) -> bool:
-	var inside:=false; var j:=control_points.size()-1
-	for i in control_points.size():
-		var pi:=control_points[i]; var pj:=control_points[j]
-		if ((pi.y>point.y)!=(pj.y>point.y)) and (point.x<(pj.x-pi.x)*(point.y-pi.y)/(pj.y-pi.y)+pi.x):
-			inside=not inside
-		j=i
-	return inside
-
 # ─────────────────────────────────────────────────────────────────────────────
 # EDITOR OVERLAYS
 # ─────────────────────────────────────────────────────────────────────────────
@@ -402,13 +393,6 @@ func remove_point(index: int) -> void:
 	if not top_edge_indices.is_empty(): _create_top_edge_holds()
 	queue_redraw()
 
-func enable_polygon_mode(enabled: bool=true) -> void:
-	use_polygon_mode=enabled
-	if enabled and control_points.is_empty() and wall_valid:
-		control_points=[wall_min,Vector2(wall_max.x,wall_min.y),wall_max,Vector2(wall_min.x,wall_max.y)]
-		ground_left_index=3; ground_right_index=2; ground_y=wall_max.y
-	queue_redraw()
-
 func enable_edit_mode(enabled: bool=true) -> void:
 	edit_mode=enabled
 	if not enabled: dragging_point=-1; hovered_point=-1; hovered_edge=-1
@@ -475,9 +459,6 @@ func get_top_edge_y() -> float:
 		return ty if ty!=INF else wall_min.y
 	return wall_min.y
 
-func get_wall_height() -> float: return ground_y-get_top_edge_y()
-func get_wall_width()  -> float: return wall_max.x-wall_min.x
-
 func get_anchor_position_for_x(world_x: float) -> Vector2:
 	if use_polygon_mode and control_points.size()>=3:
 		var edges = top_edge_indices.duplicate() if not top_edge_indices.is_empty() else []
@@ -537,9 +518,6 @@ func _safe_draw_polygon(pts: PackedVector2Array, color: Color) -> void:
 
 func _safe_draw_vertex_polygon(pts: PackedVector2Array, cols: PackedColorArray) -> void:
 	WallGeometry.safe_draw_vertex_polygon(self, pts, cols)
-
-func _segments_intersect(a1: Vector2, b1: Vector2, a2: Vector2, b2: Vector2) -> bool:
-	return WallGeometry.segments_intersect(a1, b1, a2, b2)
 
 func _hf(v: int) -> float:
 	return WallGeometry.hash_float(v)

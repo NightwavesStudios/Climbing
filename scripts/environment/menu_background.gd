@@ -91,47 +91,6 @@ func _draw_mountains(vp: Rect2, pal: Dictionary) -> void:
 		Color(horiz.r, horiz.g, horiz.b, 0.44),
 		Color(horiz.r, horiz.g, horiz.b, 0.0))
 
-func _draw_hill_layer(left: float, right: float, base_y: float,
-					  min_h: float, max_h: float, segs: int,
-					  color: Color, hill_seed: int) -> void:
-	## Draws mountain silhouette with a soft vertex gradient so the crest
-	## fades gently into the sky, matching the painterly cloud style.
-	if segs < 1 or right <= left: return
-	var step := (right - left) / float(segs)
-
-	# Compute crest points first to find the peak range
-	var crest_pts := PackedVector2Array()
-	var min_y: float = INF
-	for i in segs + 1:
-		var h0 := _hf(hill_seed + (i - 1) * 7) * (max_h - min_h) + min_h
-		var h1 := _hf(hill_seed + i       * 7) * (max_h - min_h) + min_h
-		var h2 := _hf(hill_seed + (i + 1) * 7) * (max_h - min_h) + min_h
-		var y := base_y - (h0 * 0.2 + h1 * 0.6 + h2 * 0.2)
-		crest_pts.append(Vector2(left + i * step, y))
-		if y < min_y: min_y = y
-
-	var pts  := PackedVector2Array()
-	var cols := PackedColorArray()
-	var crest_range := maxf(base_y - min_y, 1.0)
-
-	# Bottom-left (fully opaque)
-	pts.append(Vector2(left, base_y + 600.0))
-	cols.append(color)
-
-	# Crest points with vertical fade: higher up = more transparent
-	for i in crest_pts.size():
-		pts.append(crest_pts[i])
-		var height_t := (base_y - crest_pts[i].y) / crest_range
-		var fade := height_t * 0.35
-		cols.append(Color(color.r, color.g, color.b, color.a * (1.0 - fade)))
-
-	# Bottom-right (fully opaque)
-	pts.append(Vector2(right, base_y + 600.0))
-	cols.append(color)
-
-	if _polygon_valid(pts):
-		draw_polygon(pts, cols)
-
 # ─────────────────────────────────────────────────────────────────────────────
 # CLOUDS
 # ─────────────────────────────────────────────────────────────────────────────

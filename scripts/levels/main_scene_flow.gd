@@ -106,24 +106,6 @@ func _show_popup_for_level(level_path: String) -> void:
 	if _popup_manager:
 		_popup_manager.show_popup_for_level(level_path)
 
-func _get_env_from_path(level_path: String) -> String:
-	# e.g. "res://data/levels/tutorial/tutorial_01.json" -> "tutorial"
-	var parts := level_path.split("/")
-	return parts[-2]
-
-
-func _get_next_level_path(current_path: String) -> String:
-	var gs := get_node_or_null("/root/GameState")
-	if gs and gs.has_method("get_next_level"):
-		var nxt: String = gs.get_next_level(current_path)
-		if nxt != "":
-			return nxt
-
-	if level_loader and level_loader.has_method("get_next_level_path"):
-		return level_loader.get_next_level_path()
-
-	return ""
-
 # =============================================================================
 #  PAUSE MENU
 # =============================================================================

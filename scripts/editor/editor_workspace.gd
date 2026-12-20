@@ -25,9 +25,6 @@ func _detach_modifier_component(hold: Node2D, type_key: String):
 func _sync_modifier_component(hold: Node2D, data: Dictionary):
 	EditorModifierTools.sync_component(hold, data, _registry())
 
-func _attach_falling_modifier(hold: Node2D, data: Dictionary):
-	EditorModifierTools.attach_falling(hold, data, _registry())
-
 
 # ═══════════════════════════════════════════════════════════════════════════
 #  FIX 2 — ROPE VISUAL

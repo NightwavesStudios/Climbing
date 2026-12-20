@@ -99,13 +99,6 @@ func _setup_weekly_timer() -> void:
 	print("  Weekly timer ready")
 
 
-func _get_weekly_elapsed_time() -> float:
-	if weekly_timer and is_instance_valid(weekly_timer):
-		if weekly_timer.has_method("get_elapsed_time"):
-			return weekly_timer.get_elapsed_time()
-	return 0.0
-
-
 # =============================================================================
 #  PLAYER SPAWN
 # =============================================================================

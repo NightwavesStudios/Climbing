@@ -38,14 +38,6 @@ func hide() -> void:
 		_bg.visible = false
 		_bg.process_mode = PROCESS_MODE_DISABLED
 
-## Returns true if the shared background is currently visible.
-func is_showing() -> bool:
-	return _bg != null and is_instance_valid(_bg) and _bg.visible
-
-## Direct access to the background node, if needed.
-func get_background() -> MenuBackground:
-	return _bg
-
 # ─────────────────────────────────────────────────────────────────────────────
 # INTERNAL
 # ─────────────────────────────────────────────────────────────────────────────

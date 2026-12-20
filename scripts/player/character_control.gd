@@ -79,12 +79,6 @@ func set_feet_enabled(enabled: bool) -> void:
 		selected_limbs.clear()
 		use_mouse_aim = false
 
-func are_hands_enabled() -> bool:
-	return _hands_enabled
-
-func are_feet_enabled() -> bool:
-	return _feet_enabled
-
 # =============================================================================
 #  CONTROLLER / MOUSE DETECTION
 # =============================================================================
@@ -430,15 +424,6 @@ func _apply_catch_penalty(s: HandState) -> void:
 		s.pressure    = minf(s.pressure + PRESSURE_FAIL * CATCH_BURST_2_LIMB, PRESSURE_FAIL)
 		s.catch_boost = CATCH_DRAIN_BOOST_2; s.catch_timer = CATCH_DRAIN_BOOST_DURATION_2
 
-
-## Public read-only view of a limb's current grip pressure (0..PRESSURE_FAIL).
-## Hold modifiers that react to grip force can read this; they are not
-## allowed to reach into limb state directly.
-func get_limb_pressure(limb_node: Node2D) -> float:
-	for s in [lh, rh, lf, rf]:
-		if s != null and s.node == limb_node:
-			return s.pressure
-	return 0.0
 
 func _get_grip_force_scalar(pressure: float) -> float:
 	var t = pressure / PRESSURE_FAIL

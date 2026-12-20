@@ -64,8 +64,6 @@ const PREVIEW_ZOOM_MAX      := 0.55
 const PREVIEW_HOLD_TIME     := 0.1    # seconds to linger at the overview
 
 const PREVIEW_RETURN_TIME   := 3    # seconds to pan+zoom back to player
-const PREVIEW_ZOOM_TIME     := 2.5    # seconds for the initial zoom-out
 
 ## Tab-toggle timings — slower and more deliberate
 const TAB_ZOOM_OUT_TIME     := 2.5
-const TAB_ZOOM_IN_TIME      := 2.5

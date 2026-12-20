@@ -31,14 +31,6 @@ func visual_root() -> Node2D:
 		return parent as Node2D
 	return hold
 
-## Enable/disable every collision shape on the hold (grab on/off, broken holds).
-func set_hold_collision_enabled(enabled: bool) -> void:
-	if hold == null:
-		return
-	for child in hold.get_children():
-		if child is CollisionShape2D:
-			child.disabled = not enabled
-
 ## Release every limb currently gripping this hold. Used when a hold switches
 ## off, slips, or breaks — the climber must not be left hanging on nothing.
 func force_release_all() -> void:

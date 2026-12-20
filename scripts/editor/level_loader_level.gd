@@ -58,10 +58,6 @@ func load_level(path: String) -> bool:
 
 	await get_tree().process_frame
 
-	var game_state = get_node_or_null("/root/GameState")
-	if game_state and game_state.has_method("set_climb_metadata"):
-		game_state.set_climb_metadata(path, current_level_name, current_level_grade)
-
 	print("\n=== SPAWNING HOLDS ===")
 
 	# ── Diagnostic: dump raw hold data before spawning ────────────────────────

@@ -101,7 +101,7 @@ whole UI stays consistent when the scale changes.
 | Name | Script | Purpose |
 |------|--------|---------|
 | `GameState` | `systems/game_state.gd` | Progression, saves, collection data |
-| `LevelManager` | `levels/level_manager.gd` | Level discovery (built-in + user) |
+| `LevelManager` | `levels/level_manager.gd` | Saved user routes from the editor |
 | `Transition` | `ui/transition.gd` | Scene transitions with fade |
 | `EnvironmentConfig` | `environment/environment_config.gd` | Environment definitions |
 | `HoldRegistry` | `climbing/hold_registry.gd` | Hold types and behaviour config |
@@ -109,7 +109,7 @@ whole UI stays consistent when the scale changes.
 | `WeeklyRotation` / `WeeklyLeaderboard` | `levels/`, `systems/` | Weekly climb + Steam board |
 | `Achievements` | `systems/achievements.gd` | Steam achievements |
 | `SettingsLoader` | `systems/settings_loader.gd` | Volume, VSync, FPS cap, keybinds |
-| `MusicPlayer`, `CustomCursor`, `MenuBackgroundManager`, `InputHelper`, `EditorState` | | Cross-cutting services |
+| `MusicPlayer`, `CustomCursor`, `MenuBackgroundManager`, `InputHelper` | | Cross-cutting services |
 
 ---
 

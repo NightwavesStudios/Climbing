@@ -1,12 +1,9 @@
 ## main_menu.gd – attach to your MainMenu Control node.
 extends Control
 
-const DEMO_NOTICE_KEY   := "demo_notice_seen"
-
 const ENTRY_DURATION    := 0.45  # duration of each element's tween
 
 @onready var buttons: VBoxContainer = $CanvasLayer/Buttons
-@onready var demo_notice: CanvasLayer = $DemoNotice
 @onready var title_sprite: Sprite2D = $"Climbing(14)"
 @onready var discord_btn: Button = $Discord
 
@@ -23,9 +20,6 @@ func _ready() -> void:
 
 	# Animate menu elements in with a staggered reveal
 	_play_entry_animation()
-
-	# Show demo notice popup only once
-	_show_demo_notice_if_needed()
 
 	# One column, one width: the menu reads as a set instead of five ragged
 	# buttons. Deferred so every button has laid out at its natural width.
@@ -148,90 +142,6 @@ func _on_button_pressed() -> void:
 		""", true)
 	else:
 		OS.shell_open(url)
-
-func _show_demo_notice_if_needed() -> void:
-	# Check if already dismissed — only show once.
-	var cfg := ConfigFile.new()
-	cfg.load(SettingsSchema.PREFS_PATH)
-	if cfg.get_value("popups", DEMO_NOTICE_KEY, false):
-		return
-
-	if not demo_notice or not is_instance_valid(demo_notice):
-		return
-
-	var backdrop := $DemoNotice/Backdrop as ColorRect
-	var box := $DemoNotice/Box as Panel
-
-	demo_notice.process_mode = PROCESS_MODE_INHERIT
-	demo_notice.show()
-
-	# Start from invisible — modulate with Color.WHITE so it acts as pure alpha
-	if backdrop:
-		backdrop.modulate = Color(1, 1, 1, 0)
-	if box:
-		box.modulate = Color(1, 1, 1, 0)
-		box.scale = Vector2(0.85, 0.85)
-
-	# Animate in: backdrop fades, box scales+fades with slight bounce
-	var tween := create_tween().set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	if backdrop:
-		tween.tween_property(backdrop, "modulate:a", 1.0, 0.4)
-	if box:
-		tween.tween_property(box, "modulate:a", 1.0, 0.35)
-		tween.tween_property(box, "scale", Vector2.ONE, 0.4)
-
-	var labels := demo_notice.find_children("", "Label", true, false)
-	for label in labels:
-		var l := label as Label
-		if l:
-			l.modulate = Color(1, 1, 1, 0)
-			tween.tween_property(l, "modulate:a", 1.0, 0.4)
-
-	var btns := demo_notice.find_children("", "Button", true, false)
-	for button in btns:
-		var b := button as Button
-		if b:
-			b.modulate = Color(1, 1, 1, 0)
-			tween.tween_property(b, "modulate:a", 1.0, 0.4)
-
-
-func _on_demo_notice_dismissed() -> void:
-	# Mark as seen so it never shows again.
-	var cfg := ConfigFile.new()
-	cfg.load(SettingsSchema.PREFS_PATH)
-	cfg.set_value("popups", DEMO_NOTICE_KEY, true)
-	cfg.save(SettingsSchema.PREFS_PATH)
-
-	if not demo_notice or not is_instance_valid(demo_notice):
-		return
-
-	var backdrop := $DemoNotice/Backdrop as ColorRect
-	var box := $DemoNotice/Box as Panel
-
-	# Animate out
-	var tween := create_tween().set_parallel(true).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
-	if backdrop:
-		tween.tween_property(backdrop, "modulate:a", 0.0, 0.25)
-	if box:
-		tween.tween_property(box, "modulate:a", 0.0, 0.2)
-		tween.tween_property(box, "scale", Vector2(0.92, 0.92), 0.25)
-
-	var labels := demo_notice.find_children("", "Label", true, false)
-	for label in labels:
-		var l := label as Label
-		if l:
-			tween.tween_property(l, "modulate:a", 0.0, 0.15)
-
-	var btns := demo_notice.find_children("", "Button", true, false)
-	for btn in btns:
-		var b := btn as Button
-		if b:
-			tween.tween_property(b, "modulate:a", 0.0, 0.15)
-
-	tween.finished.connect(func():
-		demo_notice.hide()
-		demo_notice.process_mode = PROCESS_MODE_DISABLED
-	, CONNECT_ONE_SHOT)
 
 
 func _on_discord_pressed() -> void:

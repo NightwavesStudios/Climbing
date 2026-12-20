@@ -22,7 +22,6 @@ var _collection_order: Array[String] = []
 # Current gameplay state
 var current_level: String = ""
 var current_collection: String = ""
-var last_completed_level: String = ""
 
 # Progress tracking
 var completed_levels: Dictionary = {}  # level_path: completion_time
@@ -34,12 +33,6 @@ var total_falling_holds: int = 0
 
 # Weekly level best times: weekly_level_path -> best_time_seconds
 var weekly_best_times: Dictionary = {}
-
-# Climb metadata storage (name and grade for each level)
-var climb_metadata: Dictionary = {}  # level_path: {name: String, grade: String}
-
-# Debug flags
-var debug_unlock_all: bool = false  # Keep progression locks active in shipped builds
 
 
 # =============================================================================

@@ -24,9 +24,6 @@ var camera_owned_by_main: bool = false
 @onready var _heartbeat_audio: AudioStreamPlayer = $HeartbeatAudio
 var _heartbeat_fade: Tween = null
 
-@export var debug:         bool  = false
-@export var aesthetic:     bool  = true
-@export var show_load_hud: bool  = true
 @export var GRAB_RADIUS:   float = 35.0
 
 # -- Heartbeat (tiredness audio) ---------------------------------------------
@@ -87,7 +84,6 @@ const FOOT_SUPPORT_MAX_PUSH  = 80.0
 const FOOT_LATERAL_ASSIST    = 0.08
 
 # -- Natural pose -------------------------------------------------------------
-const ARM_NATURAL_ANGLE_DEG      = 45.0
 const FREE_ARM_RELAXATION_SPEED = 0.10
 const FREE_LEG_RELAXATION_SPEED = 0.10
 
@@ -156,8 +152,6 @@ const LEG_ASSIST_MAX_EXTENSION = 0.92
 # -- Mouse / aim --------------------------------------------------------------
 const MOUSE_CONTROL_ENABLED  = true
 const MOUSE_DEADZONE         = 5.0
-const BASE_HAND_MOVE_SPEED   = 0.75
-const CRIMP_LEG_SPEED_FACTOR = 0.45
 
 # -- Grab sharing -------------------------------------------------------------
 const SHARED_HOLD_HAND_OFFSET      = 5.0

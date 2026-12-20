@@ -8,11 +8,7 @@ func set_current_level(level_path: String) -> void:
 func get_current_level() -> String:
 	return current_level
 
-func get_last_completed_level() -> String:
-	return last_completed_level
-
 func record_level_completion(level_path: String, completion_time: float) -> void:
-	last_completed_level = level_path
 	_update_current_collection_from_level(level_path)
 
 	var is_first_completion := level_path not in completed_levels
@@ -40,49 +36,10 @@ func record_level_completion(level_path: String, completion_time: float) -> void
 			save_game()
 
 func is_level_completed(level_path: String) -> bool:
-	return level_path in completed_levels or is_level_skipped(level_path)
-
-func record_level_skip(level_path: String) -> void:
-	if level_path not in completed_levels:
-		completed_levels[level_path] = -1.0 # Use -1.0 to indicate skipped
-		_check_collection_completion(level_path)
-		save_game()
-
-func is_level_skipped(level_path: String) -> bool:
-	return completed_levels.get(level_path, 0.0) == -1.0
+	return level_path in completed_levels
 
 func get_level_completion_time(level_path: String) -> float:
 	return completed_levels.get(level_path, 0.0)
-
-
-# =============================================================================
-# CLIMB METADATA (Name & Grade)
-# =============================================================================
-
-func set_climb_metadata(level_path: String, climb_name: String, grade: String) -> void:
-	"""Set the name and difficulty grade for a climb"""
-	climb_metadata[level_path] = {
-		"name": climb_name,
-		"grade": grade
-	}
-	print("GameState: Set metadata for " + level_path + " - " + climb_name + " (" + grade + ")")
-
-
-func get_climb_name(level_path: String) -> String:
-	"""Get the name of a climb (returns empty string if not set)"""
-	if level_path in climb_metadata:
-		return climb_metadata[level_path].get("name", "")
-	return ""
-
-func get_climb_grade(level_path: String) -> String:
-	"""Get the difficulty grade of a climb (returns empty string if not set)"""
-	if level_path in climb_metadata:
-		return climb_metadata[level_path].get("grade", "")
-	return ""
-
-func get_climb_metadata(level_path: String) -> Dictionary:
-	"""Get full metadata for a climb"""
-	return climb_metadata.get(level_path, {"name": "", "grade": ""})
 
 
 # =============================================================================
@@ -107,22 +64,7 @@ func get_all_collection_ids() -> Array:
 			result.append(id)
 	return result
 
-func get_effective_collection_ids() -> Array:
-	## Alias of `get_all_collection_ids()` — the collections currently playable.
-	return get_all_collection_ids()
-
-## Environment key (e.g. "granite") declared by a collection.
-func get_collection_environment(collection_id: String) -> String:
-	return String(get_collection_data(collection_id).get("environment", ""))
-
-## Declared difficulty window, e.g. { "v": ["VB", "V4"], "yds": ["5.5", "5.10"] }.
-func get_collection_grade_range(collection_id: String) -> Dictionary:
-	return get_collection_data(collection_id).get("grade_range", {})
-
 func is_collection_unlocked(collection_id: String) -> bool:
-	if debug_unlock_all:
-		return true
-
 	if collection_id not in COLLECTIONS:
 		return false
 
@@ -151,25 +93,6 @@ func is_collection_unlocked(collection_id: String) -> bool:
 
 func is_collection_completed(collection_id: String) -> bool:
 	return collection_id in completed_collections
-
-func get_collection_progress(collection_id: String) -> Dictionary:
-	var data = get_collection_data(collection_id)
-	if data.is_empty():
-		return {"completed": 0, "total": 0, "percentage": 0.0}
-
-	var levels = data.levels
-	var completed_count = 0
-
-	for level in levels:
-		if is_level_completed(level):
-			completed_count += 1
-
-	var total := float(levels.size())
-	return {
-		"completed": completed_count,
-		"total": levels.size(),
-		"percentage": (float(completed_count) / total) * 100.0 if total > 0.0 else 0.0
-	}
 
 func _check_collection_completion(level_path: String) -> void:
 	for collection_id in COLLECTIONS:
@@ -207,9 +130,6 @@ func _update_current_collection_from_level(level_path: String) -> void:
 # =============================================================================
 
 func is_level_unlocked(collection_id: String, level_index: int) -> bool:
-	if debug_unlock_all:
-		return true
-
 	var data = get_collection_data(collection_id)
 	if data.is_empty():
 		return false

@@ -72,7 +72,6 @@ func set_time_of_day(tod: int) -> void:
 	queue_redraw()
 
 func get_weather()          -> int:    return weather_modifier.weather if weather_modifier else 0
-func get_weather_modifier() -> Node2D: return weather_modifier
 
 func _get_weather_blend() -> float:
 	if weather_modifier:

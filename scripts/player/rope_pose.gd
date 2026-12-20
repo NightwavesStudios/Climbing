@@ -46,23 +46,6 @@ func _update_pose() -> void:
 	b_far_foot         = _b_far_foot
 
 
-func _solve_elbow(shoulder: Vector2, hand: Vector2, upper: float, lower: float, bend_sign: float) -> Vector2:
-	var to_h := hand - shoulder
-	var dist  = clamp(to_h.length(), abs(upper - lower) + 0.5, upper + lower - 0.5)
-	var dir   := to_h.normalized()
-	var ca    = clamp((upper * upper + dist * dist - lower * lower) / (2.0 * upper * dist), -1.0, 1.0)
-	var ang   := acos(ca)
-	return shoulder + dir * (upper * cos(ang)) + Vector2(-dir.y, dir.x) * (upper * sin(ang)) * bend_sign
-
-
-func _solve_knee(hip: Vector2, foot: Vector2, upper: float, lower: float, bend_sign: float) -> Vector2:
-	var to_f := foot - hip
-	var dist  = clamp(to_f.length(), abs(upper - lower) + 0.5, upper + lower - 0.5)
-	var dir   := to_f.normalized()
-	var ca    = clamp((upper * upper + dist * dist - lower * lower) / (2.0 * upper * dist), -1.0, 1.0)
-	var ang   := acos(ca)
-	return hip + dir * (upper * cos(ang)) + Vector2(-dir.y, dir.x) * (upper * sin(ang)) * bend_sign
-
 # =============================================================================
 #  ROPE PHYSICS
 # =============================================================================

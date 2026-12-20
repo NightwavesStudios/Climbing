@@ -35,7 +35,6 @@ var _fall_velocity: float = 0.0
 var _origin: Vector2 = Vector2.ZERO
 var _origin_set: bool = false
 var _visual_root_cache: Node2D = null
-var _fall_active: bool = false
 
 # ── Lifecycle ─────────────────────────────────────────────────────────────
 
